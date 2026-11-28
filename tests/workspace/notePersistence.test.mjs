@@ -270,3 +270,16 @@ for (const [outer, inner] of [
     assert.equal(vault.content(), prefix + createTabFence(next, "`", "", inner) + suffix);
   });
 }
+
+test("相同块体按 tab/tab2 区分，写回保留双栏、CRLF 和锚点", async () => {
+  const source = "tab: 左\n正文";
+  const next = source + "\n\ntab: 右\n说明";
+  const before = createTabFence(source, "~", "  ", "\r\n", "tab2");
+  const normal = createTabFence(source, "`", "");
+  const vault = createVault(normal + "\n" + before + "\r\n^pair");
+  await updateMarkdownSource(vault.app, "Test.md", 0, source, next, "tab2");
+  assert.equal(
+    vault.content(),
+    normal + "\n" + createTabFence(next, "~", "  ", "\r\n", "tab2") + "\r\n^pair",
+  );
+});

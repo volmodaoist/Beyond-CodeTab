@@ -1,3 +1,4 @@
+import type { TabFenceKind } from "../core/tabs/layout";
 import type { App, TAbstractFile, TFile } from "obsidian";
 import { createTabFence, findTabBlock } from "./tabBlocks";
 
@@ -37,6 +38,7 @@ export async function updateMarkdownSource(
   expectedLine: number,
   previousSource: string,
   nextSource: string | null,
+  kind: TabFenceKind = "tab",
 ): Promise<void> {
   const file = app.vault.getAbstractFileByPath(sourcePath);
   if (!isMarkdownFile(file)) {
@@ -49,7 +51,7 @@ export async function updateMarkdownSource(
     let replaced = false;
     const update = (fileContent: string) => {
       // 同一笔记可能有多个 tab 块：先匹配旧内容，再用原行号选取距离最近的那个。
-      const block = findTabBlock(fileContent, previousSource, expectedLine);
+      const block = findTabBlock(fileContent, previousSource, expectedLine, kind);
       if (!block) {
         return fileContent;
       }
@@ -58,7 +60,7 @@ export async function updateMarkdownSource(
       const replacement =
         nextSource === null
           ? ""
-          : createTabFence(nextSource, block.marker, block.indent, block.newline);
+          : createTabFence(nextSource, block.marker, block.indent, block.newline, block.kind);
       const end = nextSource === null ? (block.referenceEnd ?? block.end) : block.end;
       return fileContent.slice(0, block.start) + replacement + fileContent.slice(end);
     };

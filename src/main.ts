@@ -67,11 +67,13 @@ export default class CodeTabPlugin extends Plugin {
     const runtime = createPluginApi(this, completion);
     this.api = runtime.api;
 
-    this.registerMarkdownCodeBlockProcessor("tab", (source, element, context) => {
-      // 每个渲染出来的 tab 块都绑定一个生命周期组件。块离开页面时，
-      // Obsidian 会卸载该组件，并清理通过组件注册的 DOM 事件。
-      return runtime.renderMarkdown(source, element, context);
-    });
+    for (const kind of ["tab", "tab2"] as const) {
+      this.registerMarkdownCodeBlockProcessor(kind, (source, element, context) => {
+        // 每个渲染出来的 tab 块都绑定一个生命周期组件。块离开页面时，
+        // Obsidian 会卸载该组件，并清理通过组件注册的 DOM 事件。
+        return runtime.renderMarkdown(source, element, context, kind);
+      });
+    }
 
     registerApiDiscovery(this, runtime.api);
 

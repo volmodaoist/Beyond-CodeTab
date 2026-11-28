@@ -1,3 +1,4 @@
+import type { TabFenceKind } from "../core/tabs/layout";
 import { MarkdownRenderChild } from "obsidian";
 import type { MarkdownPostProcessorContext } from "obsidian";
 import type CodeTabPlugin from "../main";
@@ -32,6 +33,7 @@ export interface CodeTabRuntime {
     source: string,
     element: HTMLElement,
     context: MarkdownPostProcessorContext,
+    kind: TabFenceKind,
   ): Promise<void>;
 }
 
@@ -54,6 +56,7 @@ export function createPluginApi(
   const mount = async (
     options: CodeTabRenderOptions,
     markdownContext?: MarkdownPostProcessorContext,
+    kind: TabFenceKind = "tab",
   ): Promise<CodeTabHandle> => {
     if (disabled) {
       throw new CodeTabError(CodeTabErrorCode.Disposed, "Beyond-CodeTab 已停用");
@@ -140,6 +143,7 @@ export function createPluginApi(
         context,
         options.source,
         markdownContext ? undefined : host,
+        kind,
       );
       await controller.ready;
       if (closed || disabled) {
@@ -174,7 +178,7 @@ export function createPluginApi(
   const api = createCodeTabApi((options) => mount(options), completion);
   const runtime: CodeTabRuntime = {
     api,
-    renderMarkdown: async (source, element, context) => {
+    renderMarkdown: async (source, element, context, kind) => {
       const options: CodeTabRenderOptions = {
         container: element,
         component: plugin,
@@ -183,7 +187,7 @@ export function createPluginApi(
         sourcePath: context.sourcePath,
       };
       try {
-        await mount(options, context);
+        await mount(options, context, kind);
       } catch (error) {
         // 阅读视图切换/关闭可在异步预览完成前卸载父组件；这是宿主取消，
         // 原生 Markdown 处理器正常收尾，公开 render 仍保留 Disposed 契约。

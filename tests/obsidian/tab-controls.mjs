@@ -134,8 +134,56 @@ async function assertTabBarAlignment() {
   }
 }
 
+async function checkColumns(mode) {
+  const one = "````tab2\ntab: Python\n" + code + "\n````";
+  const two = one.replace("\n````", "\n\ntab: 说明\n**排序**保留原值。\n````");
+  const three = two.replace("\n````", "\n\ntab: 隐藏页\n这段原文必须保留。\n````");
+  await reset(mode, "light", three + "\n\n" + otherBlock);
+  await panel.nth(1).locator("strong").waitFor();
+  assert.equal(await group.getByTestId("code-tab-panel").count(), 2);
+  assert.equal(
+    await group
+      .getByTestId("code-tab-tab")
+      .allTextContents()
+      .then((labels) => labels.join("/")),
+    "Python/说明",
+  );
+  assert.equal(await group.getByTestId("code-tab-add").isVisible(), false);
+  const [left, right] = await Promise.all([panel.nth(0).boundingBox(), panel.nth(1).boundingBox()]);
+  assert.ok(
+    left.width > 0 &&
+      Math.abs(left.width - right.width) < 2 &&
+      Math.abs(left.y - right.y) < 1 &&
+      left.x + left.width <= right.x + 1,
+  );
+  await group.screenshot({
+    path: join(directory, "tab2-" + mode + ".png"),
+  });
+  await panel.nth(1).locator("strong").click();
+  await content.waitFor();
+  await content.press("Meta+a");
+  await page.keyboard.insertText("右栏已修改");
+  await content.press("Meta+Enter");
+  await panel.nth(1).getByText("右栏已修改").waitFor();
+  assert.equal(
+    await fileContent(),
+    three.replace("**排序**保留原值。", "右栏已修改") + "\n\n" + otherBlock,
+  );
+  await reset(mode, "light", one);
+  await group.getByTestId("code-tab-add").click();
+  await group.getByTestId("code-tab-tab").nth(1).waitFor();
+  assert.equal(await group.getByTestId("code-tab-add").isVisible(), false);
+  assert.equal(await panel.count(), 2);
+  reports.push({
+    mode,
+    layout: "tab2",
+    result: "passed",
+  });
+}
+
 try {
   for (const mode of ["preview", "source"]) {
+    await checkColumns(mode);
     for (const theme of ["light", "dark"]) {
       await reset(mode, theme);
       const label = mode + "-" + theme;

@@ -334,3 +334,35 @@
 .cm-embed-block:has(.code-tab) > .embed-actions > .edit-block-button {
   display: none;
 }
+
+/* 两列共用一个工具栏；标题和正文使用同样的等宽轨道，长代码不挤走另一列。 */
+.code-tab--columns > .code-tab__panels,
+.code-tab--columns > .code-tab__header > .code-tab__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding-inline: 0;
+}
+.code-tab--columns > .code-tab__panels[hidden],
+.code-tab--columns > .code-tab__header .code-tab__add[hidden] {
+  display: none;
+}
+.code-tab--columns > .code-tab__header {
+  position: relative;
+}
+.code-tab--columns > .code-tab__header > .code-tab__tools {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+}
+.code-tab--columns > .code-tab__header > .code-tab__list > :nth-child(2) {
+  margin-inline-end: 6.4rem;
+}
+.code-tab--columns > .code-tab__header > .code-tab__list > button {
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+}
+.code-tab--columns > .code-tab__panels > .code-tab__panel + .code-tab__panel {
+  border-inline-start: 1px solid var(--background-modifier-border);
+}

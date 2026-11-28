@@ -1,3 +1,4 @@
+import type { TabFenceKind } from "../../core/tabs/layout";
 import { MarkdownView } from "obsidian";
 import type { App, EditorPosition, OpenViewState } from "obsidian";
 import { findTabBlock } from "../../workspace/tabBlocks";
@@ -9,13 +10,14 @@ export async function openTabSource(
   sourcePath: string,
   source: string,
   line: number,
+  kind: TabFenceKind = "tab",
 ): Promise<void> {
   const file = app.vault.getFileByPath(sourcePath);
   if (!file) {
     throw new Error("无法定位当前笔记");
   }
   const text = await app.vault.read(file);
-  const block = findTabBlock(text, source, line);
+  const block = findTabBlock(text, source, line, kind);
   if (!block) {
     throw new Error("原标签块已发生变化，请刷新笔记后重试");
   }

@@ -60,7 +60,12 @@ export function createTabView(options: CreateTabViewOptions): TabView {
 }
 
 /** 选择变化或标签重排后，集中刷新可见性、键盘焦点和 ARIA 关联。 */
-export function syncTabViews(views: TabView[], activeIndex: number, groupSuffix: string): void {
+export function syncTabViews(
+  views: TabView[],
+  activeIndex: number,
+  groupSuffix: string,
+  columns = false,
+): void {
   views.forEach((view, index) => {
     const active = index === activeIndex;
     view.button.id = "code-tab-tab-" + groupSuffix + "-" + index;
@@ -68,9 +73,9 @@ export function syncTabViews(views: TabView[], activeIndex: number, groupSuffix:
     view.button.setAttribute("aria-controls", view.panel.id);
     view.panel.setAttribute("aria-labelledby", view.button.id);
     view.button.classList.toggle("is-active", active);
-    view.button.setAttribute("aria-selected", String(active));
-    view.button.setAttribute("tabindex", active ? "0" : "-1");
-    view.panel.hidden = !active;
+    view.button.setAttribute(columns ? "aria-pressed" : "aria-selected", String(active));
+    view.button.setAttribute("tabindex", columns || active ? "0" : "-1");
+    view.panel.hidden = !columns && !active;
   });
 }
 

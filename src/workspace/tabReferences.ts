@@ -1,3 +1,5 @@
+import { visibleTabCount } from "../core/tabs/layout";
+import type { TabFenceKind } from "../core/tabs/layout";
 import type { App, TFile } from "obsidian";
 import { createTabFence, findTabBlock, scanTabBlocks } from "./tabBlocks";
 import { parseTabs, serializeTabs } from "../core/tabs/syntax";
@@ -82,13 +84,14 @@ export async function createTabReference(
   line: number,
   source: string,
   index: number,
+  kind: TabFenceKind = "tab",
 ): Promise<TabReference> {
   const file = app.vault.getFileByPath(sourcePath);
   if (!file || file.extension !== "md") {
     throw new Error("无法定位当前笔记");
   }
   const current = await app.vault.read(file);
-  const existing = findTabBlock(current, source, line);
+  const existing = findTabBlock(current, source, line, kind);
   if (!existing) {
     throw new Error("原标签块已发生变化，请刷新笔记后重试");
   }
@@ -102,7 +105,7 @@ export async function createTabReference(
   const groupId = existing.referenceId ?? (await createGroupId(app));
   let result: TabReference | null = null;
   await app.vault.process(file, (text) => {
-    const block = findTabBlock(text, source, line);
+    const block = findTabBlock(text, source, line, kind);
     if (!block) {
       throw new Error("原标签块已发生变化，请刷新笔记后重试");
     }
@@ -121,7 +124,7 @@ export async function createTabReference(
     }
     const next = serializeTabs(tabs);
     result = referenceForTab(next, blockId, tab);
-    const replacement = createTabFence(next, block.marker, block.indent, block.newline);
+    const replacement = createTabFence(next, block.marker, block.indent, block.newline, block.kind);
     const anchor = block.referenceId ? "" : block.newline + "^" + blockId;
     return text.slice(0, block.start) + replacement + anchor + text.slice(block.end);
   });
@@ -177,7 +180,10 @@ export function resolveReferencedTab(
     if (block.referenceId !== blockId) {
       continue;
     }
-    const index = parseTabs(block.source).findIndex((tab) => tab.id === blockId + "-" + tabId);
+    const tabs = parseTabs(block.source);
+    const index = tabs
+      .slice(0, visibleTabCount(block.kind, tabs.length))
+      .findIndex((tab) => tab.id === blockId + "-" + tabId);
     if (index >= 0) {
       const target: ReferencedTab = {
         line: block.line,

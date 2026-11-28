@@ -1,3 +1,5 @@
+import type { TabFenceKind } from "../../core/tabs/layout";
+import { visibleTabCount } from "../../core/tabs/layout";
 import { Component, Notice, setIcon } from "obsidian";
 import type { MarkdownPostProcessorContext, MarkdownRenderChild } from "obsidian";
 import type CodeTabPlugin from "../../main";
@@ -55,8 +57,10 @@ export function renderTabGroup(
   context: MarkdownPostProcessorContext,
   initialSource: string,
   host?: TabGroupHost,
+  kind: TabFenceKind = "tab",
 ): TabGroupController {
   // source 不含最外层 ```tab fence，只包含各标签的声明和正文。
+  const columns = kind === "tab2";
   let sourcePath = context.sourcePath;
   let readOnly = !!host?.readOnly || (!!host && !host.onChange);
   let disposed = false;
@@ -82,21 +86,24 @@ export function renderTabGroup(
       }
       await host.onChange(expected, next);
     } else {
-      await updateMarkdownSource(plugin.app, sourcePath, group.lineStart, expected, next);
+      await updateMarkdownSource(plugin.app, sourcePath, group.lineStart, expected, next, kind);
     }
     assertAlive();
   };
   const session = new TabSession(
     host ? initialSource : normalizeNewlines(initialSource),
-    plugin.activeTabs.get(group.id) ?? 0,
+    Math.min(plugin.activeTabs.get(group.id) ?? 0, columns ? 1 : Infinity),
     persistSource,
     notify,
   );
+  const visibleTabs = () => session.tabs.slice(0, visibleTabCount(kind, session.tabs.length));
+  const atCapacity = () => columns && session.tabs.length >= 2;
   const initialPreviews: Promise<void>[] = [];
   let initializing = true;
 
   element.empty();
   element.addClass("code-tab");
+  element.classList.toggle("code-tab--columns", columns);
   // 测试标识描述组件用途；同页多个标签组由父容器限定范围，不占用全局 DOM id。
   element.setAttribute("data-testid", "code-tab-group");
 
@@ -112,7 +119,7 @@ export function renderTabGroup(
   const tabList = element.ownerDocument.createElement("div");
   tabList.className = "code-tab__list";
   tabList.setAttribute("data-testid", "code-tab-list");
-  tabList.setAttribute("role", "tablist");
+  tabList.setAttribute("role", columns ? "group" : "tablist");
   header.appendChild(tabList);
 
   const addButton = element.ownerDocument.createElement("button");
@@ -189,6 +196,7 @@ export function renderTabGroup(
               group.lineStart,
               session.source,
               selected,
+              kind,
             );
             if (!disposed) {
               session.sync(reference.source, session.activeIndex);
@@ -227,7 +235,14 @@ export function renderTabGroup(
               return;
             }
             assertAlive();
-            await openTabSource(plugin.app, element, sourcePath, session.source, group.lineStart);
+            await openTabSource(
+              plugin.app,
+              element,
+              sourcePath,
+              session.source,
+              group.lineStart,
+              kind,
+            );
           } catch (error) {
             new Notice(error instanceof Error ? error.message : "无法打开标签组源码");
           } finally {
@@ -254,7 +269,7 @@ export function renderTabGroup(
       plugin.activeTabs.set(group.id, index);
     }
 
-    syncTabViews(views, index, groupSuffix);
+    syncTabViews(views, index, groupSuffix, columns);
     notify();
 
     if (focus && !disposed) {
@@ -499,6 +514,10 @@ export function renderTabGroup(
       if (title === null) {
         const removed = views.splice(index, 1)[0];
         removeTabView(component, removed);
+        if (columns && views.length < visibleTabCount(kind, session.tabs.length)) {
+          createTabElements(session.tabs[views.length], views.length);
+        }
+        addButton.hidden = atCapacity();
       } else {
         views[index].button.textContent = title;
       }
@@ -627,6 +646,10 @@ export function renderTabGroup(
     if (readOnly) {
       button.draggable = false;
     }
+    if (columns) {
+      button.removeAttribute("role");
+      view.panel.setAttribute("role", "region");
+    }
     const panel = view.panel;
     const tabComponent = view.component;
     views.push(view);
@@ -640,16 +663,16 @@ export function renderTabGroup(
 
       let next = session.activeIndex;
       if (event.key === "ArrowLeft") {
-        next = (session.activeIndex - 1 + session.tabs.length) % session.tabs.length;
+        next = (session.activeIndex - 1 + views.length) % views.length;
       }
       if (event.key === "ArrowRight") {
-        next = (session.activeIndex + 1) % session.tabs.length;
+        next = (session.activeIndex + 1) % views.length;
       }
       if (event.key === "Home") {
         next = 0;
       }
       if (event.key === "End") {
-        next = session.tabs.length - 1;
+        next = views.length - 1;
       }
       activate(next, true);
     });
@@ -712,7 +735,7 @@ export function renderTabGroup(
   };
 
   component.registerDomEvent(addButton, "click", async () => {
-    if (disposed || readOnly || updating || changingTabs) {
+    if (disposed || readOnly || updating || changingTabs || atCapacity()) {
       return;
     }
     changingTabs = true;
@@ -741,6 +764,7 @@ export function renderTabGroup(
       const change = session.prepare([operation], true);
       plugin.activeTabs.set(group.id, index);
       await session.commit(change);
+      syncEmptyState();
       if (element.isConnected) {
         createTabElements(tab, index);
         activate(index, true);
@@ -838,14 +862,16 @@ export function renderTabGroup(
 
   function syncEmptyState(): void {
     empty.hidden = session.tabs.length > 0;
-    tabList.hidden = !session.tabs.length;
-    header.hidden = !session.tabs.length;
+    addButton.hidden = atCapacity();
+    tabList.hidden = !columns && !session.tabs.length;
+    header.hidden = tabList.hidden;
     if (toolbar.edit) {
       toolbar.edit.hidden = readOnly;
     }
     if (toolbar.reference) {
-      toolbar.reference.hidden = readOnly;
+      toolbar.reference.hidden = readOnly || !session.tabs.length;
     }
+    toolbar.copy.hidden = !session.tabs.length;
     panels.hidden = !session.tabs.length;
     if (readOnly) {
       addButton.remove();
@@ -876,7 +902,7 @@ export function renderTabGroup(
     sourcePath = path;
     readOnly = nextReadOnly;
     const nextIndex = session.activeIndex;
-    while (views.length > session.tabs.length) {
+    while (views.length > visibleTabCount(kind, session.tabs.length)) {
       const view = views.pop();
       if (view) {
         removeTabView(component, view);
@@ -886,7 +912,7 @@ export function renderTabGroup(
     const pending: Promise<void>[] = [];
     const retry = renderFailed;
     renderFailed = false;
-    session.tabs.forEach((tab, index) => {
+    visibleTabs().forEach((tab, index) => {
       const view = views[index];
       if (!view) {
         pending.push(createTabElements(tab, index));
@@ -933,11 +959,11 @@ export function renderTabGroup(
     }
     component.unload();
     element.empty();
-    element.classList.remove("code-tab", "is-editing");
+    element.classList.remove("code-tab", "code-tab--columns", "is-editing");
     element.removeAttribute("data-testid");
   }
 
-  session.tabs.forEach(createTabElements);
+  visibleTabs().forEach(createTabElements);
   syncEmptyState();
 
   // 初始化只显示当前可用的标签，不覆盖已经记录的选择。保存后紧接新增时，
