@@ -1,16 +1,14 @@
 import { Component, Notice, setIcon } from "obsidian";
 import type { MarkdownPostProcessorContext, MarkdownRenderChild } from "obsidian";
 import type CodeTabPlugin from "../../main";
-import type { TabData, TabGroupInfo } from "./types";
-import { applyTabOperations, CodeTabError, CodeTabErrorCode } from "../../openapi";
-import type { CodeTabHandle, CodeTabSnapshot, CodeTabUpdate } from "../../openapi";
-import {
-  normalizeNewlines,
-  parseTabs,
-  safeId,
-  serializeTabs,
-  updateMarkdownSource,
-} from "../../markdown";
+import type { TabGroupInfo } from "./types";
+import type { TabData, CodeTabOperation } from "../../core/tabs/model";
+import { CodeTabError, CodeTabErrorCode } from "../../core/tabs/errors";
+import type { CodeTabHandle, CodeTabSnapshot, CodeTabUpdate } from "../../openapi/types";
+import { normalizeNewlines } from "../../core/markdown/fences";
+import { safeId } from "./domId";
+import { updateMarkdownSource } from "../../workspace/notePersistence";
+import { TabSession } from "./tabSession";
 import { renderTabPreview } from "./tabPreview";
 import { TabEditor } from "./tabEditor";
 import type { TabEditorOptions } from "./tabEditor";
@@ -23,7 +21,7 @@ import { createTabView, removeTabView, reorderTabViews, syncTabViews } from "./t
 import type { TabView } from "./tabView";
 import { createTabToolbar } from "./tabToolbar";
 import type { TabToolbarOptions } from "./tabToolbar";
-import { createTabReference } from "./tabReferences";
+import { createTabReference } from "../../workspace/tabReferences";
 import { openTabSource } from "./tabSource";
 
 const EMPTY_CODE_BLOCK = "```text\n\n```";
@@ -59,17 +57,13 @@ export function renderTabGroup(
   host?: TabGroupHost,
 ): TabGroupController {
   // source 不含最外层 ```tab fence，只包含各标签的声明和正文。
-  let source = host ? initialSource : normalizeNewlines(initialSource);
   let sourcePath = context.sourcePath;
   let readOnly = !!host?.readOnly || (!!host && !host.onChange);
   let disposed = false;
-  let revision = 0;
-  let writes = 0;
   let updating = false;
   let renderFailed = false;
   let interactions = 0;
   const listeners = new Set<(snapshot: CodeTabSnapshot) => void>();
-  let tabs = parseTabs(source);
   let group: TabGroupInfo;
   if (host) {
     const hostedGroup: TabGroupInfo = {
@@ -82,24 +76,22 @@ export function renderTabGroup(
   }
   const persistSource = async (expected: string, next: string | null): Promise<void> => {
     assertAlive();
-    writes += 1;
-    notify();
-    try {
-      assertAlive();
-      if (host) {
-        if (!host.onChange || readOnly) {
-          throw new CodeTabError(CodeTabErrorCode.ReadOnly, "标签组为只读");
-        }
-        await host.onChange(expected, next);
-      } else {
-        await updateMarkdownSource(plugin.app, sourcePath, group.lineStart, expected, next);
+    if (host) {
+      if (!host.onChange || readOnly) {
+        throw new CodeTabError(CodeTabErrorCode.ReadOnly, "标签组为只读");
       }
-      assertAlive();
-    } finally {
-      writes -= 1;
-      notify();
+      await host.onChange(expected, next);
+    } else {
+      await updateMarkdownSource(plugin.app, sourcePath, group.lineStart, expected, next);
     }
+    assertAlive();
   };
+  const session = new TabSession(
+    host ? initialSource : normalizeNewlines(initialSource),
+    plugin.activeTabs.get(group.id) ?? 0,
+    persistSource,
+    notify,
+  );
   const initialPreviews: Promise<void>[] = [];
   let initializing = true;
 
@@ -141,7 +133,6 @@ export function renderTabGroup(
 
   const views: TabView[] = [];
   // 只在当前笔记打开期间记住选中的标签，不向 Markdown 写入额外状态。
-  let activeIndex = Math.min(plugin.activeTabs.get(group.id) || 0, tabs.length - 1);
   let editingIndex = -1;
   let changingTabs = false;
   // 新增标签可先等待当前编辑保存；与鼠标移出共享同一次保存，避免并发覆盖。
@@ -156,7 +147,7 @@ export function renderTabGroup(
     onCopy: async () => {
       try {
         assertAlive();
-        const tab = tabs[activeIndex];
+        const tab = session.tabs[session.activeIndex];
         if (!tab) {
           return;
         }
@@ -180,7 +171,7 @@ export function renderTabGroup(
             changingTabs ||
             updating ||
             interactions ||
-            writes ||
+            session.saving ||
             initializing
           ) {
             return;
@@ -191,20 +182,16 @@ export function renderTabGroup(
               return;
             }
             assertAlive();
-            const selected = activeIndex;
+            const selected = session.activeIndex;
             const reference = await createTabReference(
               plugin.app,
               sourcePath,
               group.lineStart,
-              source,
+              session.source,
               selected,
             );
             if (!disposed) {
-              if (source !== reference.source) {
-                revision += 1;
-              }
-              source = reference.source;
-              tabs = parseTabs(source);
+              session.sync(reference.source, session.activeIndex);
               notify();
             }
             const clipboard = element.ownerDocument.defaultView?.navigator.clipboard;
@@ -228,7 +215,7 @@ export function renderTabGroup(
             readOnly ||
             changingTabs ||
             updating ||
-            writes ||
+            session.saving ||
             interactions ||
             initializing
           ) {
@@ -240,7 +227,7 @@ export function renderTabGroup(
               return;
             }
             assertAlive();
-            await openTabSource(plugin.app, element, sourcePath, source, group.lineStart);
+            await openTabSource(plugin.app, element, sourcePath, session.source, group.lineStart);
           } catch (error) {
             new Notice(error instanceof Error ? error.message : "无法打开标签组源码");
           } finally {
@@ -262,7 +249,7 @@ export function renderTabGroup(
       return;
     }
 
-    activeIndex = index;
+    session.activeIndex = index;
     if (rememberSelection) {
       plugin.activeTabs.set(group.id, index);
     }
@@ -302,7 +289,7 @@ export function renderTabGroup(
         preview,
         panel,
         sourcePath,
-        tabs[index].content,
+        session.tabs[index].content,
         group.id + ":" + index,
         () => !disposed && view.preview === preview,
       );
@@ -349,7 +336,7 @@ export function renderTabGroup(
       panel.getBoundingClientRect().height + "px",
     );
     panel.addClass("is-restoring");
-    const originalContent = tabs[index].content;
+    const originalContent = session.tabs[index].content;
     const clickTarget = click.target as Element | null;
     const initialSelection = clickTarget
       ? findPreviewSourcePosition(panel, clickTarget, originalContent)
@@ -414,23 +401,16 @@ export function renderTabGroup(
         const nextContent = editor.getValue().replace(/^\n+|\n+$/g, "");
         if (nextContent !== originalContent) {
           // 创建新数组，只有安全回写成功后才更新内存。失败时保留编辑器和原始匹配依据。
-          const nextTabs = tabs.map((tab, tabIndex) => {
-            const nextTab: TabData = {
-              title: tab.title,
-              content: tabIndex === index ? nextContent : tab.content,
-            };
-            if (tab.id) {
-              nextTab.id = tab.id;
-            }
-            return nextTab;
-          });
-          const nextSource = serializeSource(nextTabs);
-          await persistSource(source, nextSource);
-          assertAlive();
-          tabs = nextTabs;
-          source = nextSource;
-          revision += 1;
-          notify();
+          const tab: TabData = {
+            ...session.tabs[index],
+            content: nextContent,
+          };
+          const operation: CodeTabOperation = {
+            type: "replace-tab",
+            index,
+            tab,
+          };
+          await session.commit(session.prepare([operation]));
         }
         restoring = true;
         await leaveEditor();
@@ -480,57 +460,49 @@ export function renderTabGroup(
 
   /** title 为 null 表示删除；其余情况只替换标题，正文保持原样。 */
   const changeTab = async (index: number, title: string | null): Promise<boolean> => {
-    if (disposed || readOnly || changingTabs || index < 0 || index >= tabs.length) {
+    if (disposed || readOnly || changingTabs || index < 0 || index >= session.tabs.length) {
       return false;
     }
     changingTabs = true;
     addButton.disabled = true;
-    const previousIndex = activeIndex;
+    const previousIndex = session.activeIndex;
     try {
       if (saveCurrentEditor && !(await saveCurrentEditor())) {
         return false;
       }
-      const nextTabs = tabs.slice();
+      let operation: CodeTabOperation;
       if (title === null) {
-        nextTabs.splice(index, 1);
-      } else {
-        const renamed: TabData = {
-          title,
-          content: tabs[index].content,
+        operation = {
+          type: "remove-tab",
+          index,
         };
-        if (tabs[index].id) {
-          renamed.id = tabs[index].id;
-        }
-        nextTabs[index] = renamed;
+      } else {
+        const tab: TabData = {
+          ...session.tabs[index],
+          title,
+        };
+        operation = {
+          type: "replace-tab",
+          index,
+          tab,
+        };
       }
-      let nextIndex = activeIndex;
-      if (title === null && index <= activeIndex) {
-        if (index < activeIndex) {
-          nextIndex = activeIndex - 1;
-        } else {
-          nextIndex = Math.min(index, nextTabs.length - 1);
-        }
-      }
-      const nextSource = nextTabs.length ? serializeSource(nextTabs) : null;
+      const change = session.prepare([operation]);
+      const nextIndex = change.activeIndex;
       // 先记住选择，以便宿主因文件变化重建组件后仍选中同一个剩余标签。
       if (nextIndex < 0) {
         plugin.activeTabs.delete(group.id);
       } else {
         plugin.activeTabs.set(group.id, nextIndex);
       }
-      await persistSource(source, nextSource);
-      assertAlive();
-      tabs = nextTabs;
-      source = nextSource ?? "";
-      revision += 1;
-      notify();
+      await session.commit(change, title !== null);
       if (title === null) {
         const removed = views.splice(index, 1)[0];
         removeTabView(component, removed);
       } else {
         views[index].button.textContent = title;
       }
-      if (!tabs.length) {
+      if (!session.tabs.length) {
         if (host) {
           syncEmptyState();
         } else {
@@ -538,7 +510,7 @@ export function renderTabGroup(
         }
       } else if (element.isConnected) {
         // 标题失焦保存期间，用户可能已点了另一页；重命名不能把选择切回去。
-        activate(title === null ? nextIndex : activeIndex);
+        activate(title === null ? nextIndex : session.activeIndex);
       }
       return true;
     } catch (error) {
@@ -583,25 +555,20 @@ export function renderTabGroup(
 
     changingTabs = true;
     addButton.disabled = true;
-    const previousIndex = activeIndex;
-    const activeView = views[activeIndex];
-    const nextTabs = tabs.slice();
-    const movedTab = nextTabs.splice(fromIndex, 1)[0];
-    nextTabs.splice(nextIndex, 0, movedTab);
+    const previousIndex = session.activeIndex;
+    const operation: CodeTabOperation = {
+      type: "move-tab",
+      fromIndex,
+      toIndex: nextIndex,
+    };
     const nextViews = views.slice();
     const movedView = nextViews.splice(fromIndex, 1)[0];
     nextViews.splice(nextIndex, 0, movedView);
-    const nextActiveIndex = nextViews.indexOf(activeView);
-    const nextSource = serializeSource(nextTabs);
     try {
-      // 宿主可能在写回后立即重建组件，先记录同一活动标签的新位置。
+      const change = session.prepare([operation]);
+      const nextActiveIndex = change.activeIndex;
       plugin.activeTabs.set(group.id, nextActiveIndex);
-      await persistSource(source, nextSource);
-      assertAlive();
-      tabs = nextTabs;
-      source = nextSource;
-      revision += 1;
-      notify();
+      await session.commit(change);
       if (element.isConnected) {
         views.splice(0, views.length, ...nextViews);
         reorderTabViews(views, tabList, addButton, panels);
@@ -639,8 +606,8 @@ export function renderTabGroup(
       !changingTabs &&
       editingIndex < 0 &&
       !hasTitleInput() &&
-      tabs.length >= 2,
-    getLabel: (view) => tabs[views.indexOf(view)]?.title || "",
+      session.tabs.length >= 2,
+    getLabel: (view) => session.tabs[views.indexOf(view)]?.title || "",
     onMove: moveTab,
   };
   const dragController = createTabDragController(dragOptions);
@@ -671,18 +638,18 @@ export function renderTabGroup(
       }
       event.preventDefault();
 
-      let next = activeIndex;
+      let next = session.activeIndex;
       if (event.key === "ArrowLeft") {
-        next = (activeIndex - 1 + tabs.length) % tabs.length;
+        next = (session.activeIndex - 1 + session.tabs.length) % session.tabs.length;
       }
       if (event.key === "ArrowRight") {
-        next = (activeIndex + 1) % tabs.length;
+        next = (session.activeIndex + 1) % session.tabs.length;
       }
       if (event.key === "Home") {
         next = 0;
       }
       if (event.key === "End") {
-        next = tabs.length - 1;
+        next = session.tabs.length - 1;
       }
       activate(next, true);
     });
@@ -696,7 +663,7 @@ export function renderTabGroup(
         interactions += active ? 1 : -1;
         notify();
       },
-      isLastTab: () => tabs.length === 1,
+      isLastTab: () => session.tabs.length === 1,
       onRename: (title) => changeTab(views.indexOf(view), title),
       onDelete: () => changeTab(views.indexOf(view), null),
     };
@@ -750,31 +717,30 @@ export function renderTabGroup(
     }
     changingTabs = true;
     addButton.disabled = true;
-    const previousIndex = activeIndex;
+    const previousIndex = session.activeIndex;
     try {
       if (saveCurrentEditor && !(await saveCurrentEditor())) {
         return;
       }
       // 默认标题避开已有同名标签；空代码块可立即输入，并通过语言框选择着色方式。
-      let number = tabs.length + 1;
-      while (tabs.some((tab) => tab.title === "标签" + number)) {
+      let number = session.tabs.length + 1;
+      while (session.tabs.some((tab) => tab.title === "标签" + number)) {
         number += 1;
       }
       const tab: TabData = {
         title: "标签" + number,
         content: EMPTY_CODE_BLOCK,
       };
-      const index = tabs.length;
+      const index = session.tabs.length;
       // 只在原 source 后追加，保留原标签的格式；仍使用带旧内容检查的安全回写。
-      const nextSource = adaptNewlines(source + "\n\n" + serializeTabs([tab]));
-      // 宿主可能因文件更新重建组件，先记录选择，让重建后的组件也显示新标签。
+      const operation: CodeTabOperation = {
+        type: "insert-tab",
+        index,
+        tab,
+      };
+      const change = session.prepare([operation], true);
       plugin.activeTabs.set(group.id, index);
-      await persistSource(source, nextSource);
-      assertAlive();
-      tabs.push(tab);
-      source = nextSource;
-      revision += 1;
-      notify();
+      await session.commit(change);
       if (element.isConnected) {
         createTabElements(tab, index);
         activate(index, true);
@@ -812,7 +778,7 @@ export function renderTabGroup(
       initializing ||
       updating ||
       changingTabs ||
-      writes ||
+      session.saving ||
       interactions > 0 ||
       editingIndex >= 0 ||
       hasTitleInput() ||
@@ -824,7 +790,7 @@ export function renderTabGroup(
 
   function getSnapshot(): CodeTabSnapshot {
     assertAlive();
-    const data = tabs.map((tab) => {
+    const data = session.tabs.map((tab) => {
       const copy: TabData = {
         title: tab.title,
         content: tab.content,
@@ -835,13 +801,13 @@ export function renderTabGroup(
       return Object.freeze(copy);
     });
     const snapshot: CodeTabSnapshot = {
-      source,
-      revision,
+      source: session.source,
+      revision: session.revision,
       tabs: Object.freeze(data),
-      activeIndex: tabs.length ? activeIndex : null,
+      activeIndex: session.tabs.length ? session.activeIndex : null,
       readOnly,
       editing: editingIndex >= 0,
-      saving: writes > 0,
+      saving: session.saving,
       rendering: initializing || updating || views.some((view) => view.rendering),
     };
     return Object.freeze(snapshot);
@@ -870,26 +836,17 @@ export function renderTabGroup(
     notify();
   }
 
-  function adaptNewlines(value: string): string {
-    const normalized = normalizeNewlines(value);
-    return host && source.includes("\r\n") ? normalized.replace(/\n/g, "\r\n") : normalized;
-  }
-
-  function serializeSource(value: readonly TabData[]): string {
-    return adaptNewlines(serializeTabs([...value]));
-  }
-
   function syncEmptyState(): void {
-    empty.hidden = tabs.length > 0;
-    tabList.hidden = !tabs.length;
-    header.hidden = !tabs.length;
+    empty.hidden = session.tabs.length > 0;
+    tabList.hidden = !session.tabs.length;
+    header.hidden = !session.tabs.length;
     if (toolbar.edit) {
       toolbar.edit.hidden = readOnly;
     }
     if (toolbar.reference) {
       toolbar.reference.hidden = readOnly;
     }
-    panels.hidden = !tabs.length;
+    panels.hidden = !session.tabs.length;
     if (readOnly) {
       addButton.remove();
     } else if (addButton.parentElement !== tabList) {
@@ -909,34 +866,17 @@ export function renderTabGroup(
     nextSource: string,
     path: string,
     nextReadOnly: boolean,
-    selected?: number,
+    previous = session.tabs,
   ): Promise<void> {
     assertAlive();
     const focused = element.ownerDocument.activeElement;
     const hadTabFocus = views.some((view) => view.button === focused);
-    const previous = tabs;
-    const activeTab = previous[activeIndex];
     const pathChanged = sourcePath !== path;
-    const nextTabs = parseTabs(nextSource);
-    if (source !== nextSource) {
-      revision += 1;
-    }
-    source = nextSource;
+    session.sync(nextSource);
     sourcePath = path;
     readOnly = nextReadOnly;
-    tabs = nextTabs;
-    let nextIndex = Math.min(activeIndex, tabs.length - 1);
-    if (selected !== undefined) {
-      nextIndex = selected;
-    } else if (activeTab && nextTabs[nextIndex]?.title !== activeTab.title) {
-      const matching = nextTabs.findIndex(
-        (tab) => tab.title === activeTab.title && tab.content === activeTab.content,
-      );
-      if (matching >= 0) {
-        nextIndex = matching;
-      }
-    }
-    while (views.length > tabs.length) {
+    const nextIndex = session.activeIndex;
+    while (views.length > session.tabs.length) {
       const view = views.pop();
       if (view) {
         removeTabView(component, view);
@@ -946,7 +886,7 @@ export function renderTabGroup(
     const pending: Promise<void>[] = [];
     const retry = renderFailed;
     renderFailed = false;
-    tabs.forEach((tab, index) => {
+    session.tabs.forEach((tab, index) => {
       const view = views[index];
       if (!view) {
         pending.push(createTabElements(tab, index));
@@ -958,7 +898,6 @@ export function renderTabGroup(
       }
     });
     syncEmptyState();
-    activeIndex = nextIndex;
     activate(nextIndex, hadTabFocus);
     await Promise.all(pending);
     assertAlive();
@@ -998,12 +937,12 @@ export function renderTabGroup(
     element.removeAttribute("data-testid");
   }
 
-  tabs.forEach(createTabElements);
+  session.tabs.forEach(createTabElements);
   syncEmptyState();
 
   // 初始化只显示当前可用的标签，不覆盖已经记录的选择。保存后紧接新增时，
   // 宿主可能先用旧的标签数量重建一次；不能用这次临时的截断索引覆盖新标签索引。
-  activate(activeIndex, false, false);
+  activate(session.activeIndex, false, false);
   const ready = Promise.all(initialPreviews).then(() => {
     assertAlive();
     initializing = false;
@@ -1024,13 +963,17 @@ export function renderTabGroup(
         throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "无效的更新参数");
       }
       const nextSource =
-        patch.source === undefined ? source : host ? patch.source : normalizeNewlines(patch.source);
+        patch.source === undefined
+          ? session.source
+          : host
+            ? patch.source
+            : normalizeNewlines(patch.source);
       const nextPath = patch.sourcePath ?? sourcePath;
       const nextReadOnly = host
         ? (patch.readOnly ?? readOnly) || !host.onChange
         : (patch.readOnly ?? readOnly);
       if (
-        nextSource === source &&
+        nextSource === session.source &&
         nextPath === sourcePath &&
         nextReadOnly === readOnly &&
         !renderFailed
@@ -1057,7 +1000,7 @@ export function renderTabGroup(
       if (readOnly) {
         throw new CodeTabError(CodeTabErrorCode.ReadOnly, "标签组为只读");
       }
-      if (!options || options.expectedRevision !== revision) {
+      if (!options || options.expectedRevision !== session.revision) {
         throw new CodeTabError(CodeTabErrorCode.RevisionMismatch, "内容版本已变化，请重新读取快照");
       }
       if (!Array.isArray(operations)) {
@@ -1066,16 +1009,17 @@ export function renderTabGroup(
       if (!operations.length) {
         return;
       }
-      const result = applyTabOperations(tabs, operations, activeIndex);
-      const nextSource = result.tabs.length ? serializeSource(result.tabs) : null;
-      if (nextSource === source) {
+      // commit 会换掉会话里的标签数组；保留旧数组，才能判断哪些已挂载的面板需要重画。
+      const previous = session.tabs;
+      const change = session.prepare(operations);
+      if (change.source === session.source) {
         return;
       }
       changingTabs = true;
       notify();
       try {
         try {
-          await persistSource(source, nextSource);
+          await session.commit(change);
           assertAlive();
         } catch (error) {
           if (disposed) {
@@ -1083,8 +1027,9 @@ export function renderTabGroup(
           }
           throw new CodeTabError(CodeTabErrorCode.CommitFailed, "宿主未接受标签修改", error);
         }
+        // 到这里宿主已经保存成功。预览失败只能重试渲染，不能再次提交同一批操作。
         try {
-          await syncContents(nextSource ?? "", sourcePath, readOnly, result.activeIndex);
+          await syncContents(session.source, sourcePath, readOnly, previous);
         } catch (error) {
           throw new CodeTabError(
             disposed ? CodeTabErrorCode.Disposed : CodeTabErrorCode.RenderFailed,
@@ -1099,7 +1044,7 @@ export function renderTabGroup(
     },
     selectTab: (index) => {
       assertIdle();
-      if (!Number.isInteger(index) || index < 0 || index >= tabs.length) {
+      if (!Number.isInteger(index) || index < 0 || index >= session.tabs.length) {
         throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "标签索引无效");
       }
       activate(index);
@@ -1112,18 +1057,18 @@ export function renderTabGroup(
         }
         editorSession.focus();
       } else if (target === "content") {
-        const panel = views[activeIndex]?.panel;
+        const panel = views[session.activeIndex]?.panel;
         if (panel) {
           panel.tabIndex = -1;
           panel.focus();
         }
       } else if (target === "tab") {
-        views[activeIndex]?.button.focus();
+        views[session.activeIndex]?.button.focus();
       } else {
         throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "无效的焦点目标");
       }
     },
-    startEditing: (index = activeIndex) => {
+    startEditing: (index = session.activeIndex) => {
       assertIdle();
       if (readOnly) {
         throw new CodeTabError(CodeTabErrorCode.ReadOnly, "标签组为只读");
@@ -1161,7 +1106,7 @@ export function renderTabGroup(
     },
     cancel: async () => {
       assertAlive();
-      if (writes) {
+      if (session.saving) {
         throw new CodeTabError(CodeTabErrorCode.Busy, "保存已开始，请等待完成");
       }
       await cancelCurrentEditor?.();

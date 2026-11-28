@@ -49,6 +49,21 @@ CODE_TAB_EXCALIDRAW_PLUGIN='/你的仓库/.obsidian/plugins/obsidian-excalidraw-
 
 测试只把 `main.js`、`styles.css`、`manifest.json` 复制到临时仓库，并创建一张自己的测试画布。未设置该变量时只跳过 Excalidraw 用例，普通嵌入仍会验证。
 
+## 按源码找单元测试
+
+`tests/` 的单测按 `src/` 下的职责归档。例如，改 `src/components/MultiTab/tabSession.ts` 时，可以单独运行：
+
+```bash
+node --test tests/components/MultiTab/tabSession.test.mjs
+```
+
+- `core/tabs/`：标签语法、序列化和增删改移。
+- `components/CodeBlockEditor/`、`components/MultiTab/`：编辑器和标签组件行为。
+- `workspace/`：笔记回写、冲突保护和引用定位。
+- `openapi/`：插件接入方可见的接口契约。
+
+`npm test` 使用 Node 内置测试发现，递归运行 `*.test.mjs`，包括随可移植模块保留在 `src/core/completion/tests/` 的补全测试。真实宿主脚本仍放在 `tests/obsidian/`，不由单测入口启动。
+
 ## 脚本分工与产物
 
 | 文件 | 验证内容 |
@@ -63,7 +78,6 @@ CODE_TAB_EXCALIDRAW_PLUGIN='/你的仓库/.obsidian/plugins/obsidian-excalidraw-
 | [obsidian/openapi-completion.mjs](obsidian/openapi-completion.mjs) | 公开句柄、事务、冲突、卸载、迟到结果、CRLF、八种语言补全、自定义词表/规则及设置重载 |
 | [obsidian/fence-toolbar-reference.mjs](obsidian/fence-toolbar-reference.mjs) | 三/四反引号配对和撤销、完整正文及草稿复制、引用保存与失败保护、重复引用不写盘、原生块引用与嵌入、跳转保留阅读/实时预览/源码模式、文首块、已有目标标签页复用、改名排序和删除后的引用 |
 | [obsidian/completion-popup.mjs](obsidian/completion-popup.mjs) | 补全弹层不被卡片裁切、候选完整可见且可点击、移入候选不自动保存、弹层不撑高卡片、保存后清理；覆盖阅读/实时预览、明暗主题和宽窄窗口 |
-| 本目录中的 `*.test.mjs` | 无需启动 Obsidian 的解析、数据回写、围栏扫描和编辑器逻辑测试 |
 
 八组界面测试分别启动一个临时 Obsidian 进程，各组按用例切换阅读视图、实时预览、明暗主题和窗口宽度。这就是可见模式下会看到多种用例反复切换的原因。测试使用临时笔记，日常仓库中的内容不参与运行。
 

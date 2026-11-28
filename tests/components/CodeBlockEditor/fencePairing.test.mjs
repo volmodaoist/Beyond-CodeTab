@@ -7,7 +7,7 @@ const result = await build({
   stdin: {
     contents:
       'export {EditorState, Transaction} from "@codemirror/state"; export {history, undo, redo} from "@codemirror/commands"; export {fencePairingExtension} from "./src/components/CodeBlockEditor/fencePairing";',
-    resolveDir: fileURLToPath(new URL("../", import.meta.url)),
+    resolveDir: fileURLToPath(new URL("../../../", import.meta.url)),
   },
   bundle: true,
   platform: "node",

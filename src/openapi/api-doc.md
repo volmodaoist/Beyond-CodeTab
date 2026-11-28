@@ -77,6 +77,8 @@ const handle = await renderTabBlock(options);
 | `handle.subscribe(listener)`          | 立即及后续通知快照，返回取消订阅函数                    |
 | `handle.dispose()`                    | 释放组件并清空容器内容；重复调用安全                    |
 
+`serialize` 和 `apply` 不会把一个标签悄悄拆成两个。如果正文需要展示字面上的 `tab: 示例`，把这行放进代码围栏；标题末尾的 ` ^id` 是保留语法，请用 `id` 字段表达身份。无法按预期分组时返回 `InvalidOperation`。
+
 标签的可选 `id` 用于稳定引用，源码格式为 `tab: 标题 ^id`；改名与排序保留它，`replace-tab` 未提供新 ID 时保留原 ID。宿主 `update` 提供完整源码时，应保留标题行上的 ID。`options.id` 标识宿主实例，与标签 ID、笔记原生块 ID 是不同字段。
 
 快照状态包含 `readOnly`、`editing`、`saving`、`rendering`。`revision` 只随已接受源码变化增加，切页不增加；`source` 不包含未提交草稿。`editing` 指正文编辑，标题输入和删除确认也会使修改接口忙碌。
@@ -128,11 +130,9 @@ removeWords();
 removeRule();
 ```
 
-正则匹配光标前的当前行；词表默认只替换当前词。`replaceWords/replaceRule` 替换同 id 注册项，`unregister(id)` 移除，`list()` 查看注册项。id 建议带插件前缀；`config:` 为用户配置保留。
+正则匹配光标前的当前行；词表默认只替换当前词。用 `list()` 查看注册项，id 建议带插件前缀。更新自己的规则时先调用上次注册返回的清理函数，再注册新规则；卸载时调用当前的清理函数。共享接口不再提供按 id 替换或删除的方法。
 
-其他编辑器可调用 `complete(context)` 获取候选；范围是**代码正文的 UTF-16 偏移**，由适配器检查版本、光标与取消信号后插入。`configure` 整体替换声明配置；普通用户可在 Beyond-CodeTab 设置页编辑 JSON 并应用保存。详细示例见 [补全 Core](../../docs/feat/code-completion-core.md)。
-
-接入方只清理自己的规则。`api.completion.dispose()` 会关闭全插件共享补全，应由 Beyond-CodeTab 生命周期调用。
+其他编辑器可调用 `complete(context)` 获取候选，按**代码正文的 UTF-16 偏移**替换。`getRevision()` 和 `subscribe()` 可用于丢弃过期候选。全局配置由 Beyond-CodeTab 设置页管理；需要自行配置或释放引擎时，请使用[独立补全 Core](../../docs/feat/code-completion-core.md)。
 
 ## 5. 错误处理
 

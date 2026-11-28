@@ -1,3 +1,4 @@
+import { singleFence } from "../../core/markdown/fences";
 import { EditorSelection, EditorState, Prec, StateField } from "@codemirror/state";
 import type { Extension, Range, Text, TransactionSpec } from "@codemirror/state";
 import { Decoration, EditorView, keymap } from "@codemirror/view";
@@ -14,49 +15,24 @@ export interface CodeBlockBody {
  * 多代码块、混合 Markdown 或不完整的围栏继续显示全文，避免隐藏用户正文。
  */
 export function findCodeBlockBody(source: string): CodeBlockBody | null {
-  const lines = source.split("\n");
-  if (lines.length < 3) {
+  const fence = singleFence(source);
+  if (!fence?.hasBodyLine) {
     return null;
   }
-
-  const opening = lines[0].match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-  if (!opening) {
-    return null;
-  }
-  const marker = opening[1][0];
-  const length = opening[1].length;
-  if (marker === "`" && opening[2].includes("`")) {
-    return null;
-  }
-
-  for (let index = 1; index < lines.length; index += 1) {
-    const closing = lines[index].match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
-    if (!closing || closing[1][0] !== marker || closing[1].length < length) {
-      continue;
-    }
-    if (index !== lines.length - 1) {
-      return null;
-    }
-
-    const body: CodeBlockBody = {
-      from: lines[0].length + 1,
-      to: source.length - lines[index].length - 1,
-    };
-
-    return body;
-  }
-
-  return null;
+  const body: CodeBlockBody = {
+    from: fence.from,
+    to: fence.to,
+  };
+  return body;
 }
 
-/** 紧邻的开闭围栏没有正文行；只为编辑副本补出空行，其他源码保持原样。 */
+/** 编辑副本需要一个真实正文行；不改动笔记原文。 */
 export function prepareCodeBlockSource(source: string): string {
-  const lines = source.split(/\r?\n/);
-  if (lines.length !== 2) {
-    return source;
+  const fence = singleFence(source);
+  if (fence && !fence.hasBodyLine) {
+    return source.slice(0, fence.from).replace(/\r\n$/, "\n") + "\n" + source.slice(fence.from);
   }
-  const prepared = lines.join("\n\n");
-  return findCodeBlockBody(prepared) ? prepared : source;
+  return source;
 }
 
 function foldedFences(doc: Text): DecorationSet {

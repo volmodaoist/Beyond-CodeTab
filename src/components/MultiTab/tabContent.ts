@@ -1,6 +1,7 @@
+import { singleFence } from "../../core/markdown/fences";
 import { findCodeBlockBody, prepareCodeBlockSource } from "../CodeBlockEditor";
 import type { CodeBlockBody } from "../CodeBlockEditor";
-import { getCodeLanguage, replaceCodeLanguage } from "../CodeBlockEditor";
+import { replaceCodeLanguage } from "../CodeBlockEditor";
 
 export interface TabContent {
   /** 笔记中保存的原文，用于保留围栏与附加信息。 */
@@ -23,10 +24,11 @@ export function isMarkdownType(renderType: string): boolean {
  * 不为表格、图片、画布再造格式，继续使用标准 Markdown 和 ![[文件]] 嵌入语法。
  */
 export function readTabContent(source: string): TabContent {
+  const fence = singleFence(source);
   const prepared = prepareCodeBlockSource(source);
   const body = findCodeBlockBody(prepared);
-  const renderType = body ? getCodeLanguage(prepared) || "text" : "markdown";
-  const markdown = !body || isMarkdownType(renderType);
+  const renderType = fence ? fence.language || "text" : "markdown";
+  const markdown = !fence || isMarkdownType(renderType);
   const content: TabContent = {
     source,
     editorSource: markdown && body ? prepared.slice(body.from, body.to) : prepared,

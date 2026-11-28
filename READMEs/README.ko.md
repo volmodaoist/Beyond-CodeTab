@@ -35,7 +35,7 @@ Markdown, 코드, 표를 전환 가능한 탭으로 정리해 서로 관련된 �
   - 내용을 클릭하면 그 자리에서 편집할 수 있습니다. 편집 영역은 내용의 길이에 맞춰 늘어나거나 줄어듭니다.
 - 🧩 **코드 외의 다양한 콘텐츠**
   - 일반 Markdown, 표, 이미지, 노트 임베드와 Excalidraw 같은 다른 플러그인의 임베드를 지원합니다.
-  - Excalidraw Frame Deck을 사용하면 여러 Frame이 있는 단일 그림 임베드를 슬라이드처럼 넘겨 볼 수 있습니다. [자세히 보기](../docs/feat/excalidraw-frame-deck.md).
+  - Excalidraw Frame Deck을 사용하면 여러 Frame이 있는 단일 그림 임베드를 슬라이드처럼 넘겨 볼 수 있습니다. [자세히 보기](../docs/feat/plugin-integrations.md#excalidraw).
   - 코드 탭은 기본 코드 블록에 더해 설정 가능한 자동 완성을 제공합니다. Java, C, C++, Python, JavaScript, TypeScript, Go, Shell 단어 목록이 내장되어 있습니다.
   - 원하는 언어나 프로젝트 용어에 맞춰 단어 목록과 규칙을 추가할 수 있습니다. 자동 완성 Core는 독립 모듈로 다른 프로젝트에 복사해 사용할 수 있으며, 재사용 시 원저자의 기여를 명시해 주세요.
 - ⚡️ **탭 표시줄 오른쪽의 세 가지 버튼**

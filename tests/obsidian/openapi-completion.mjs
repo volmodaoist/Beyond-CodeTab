@@ -205,6 +205,47 @@ try {
     }),
   );
 
+  await check("空组同步和删除末页的每一份快照都有有效选择", async () => {
+    const result = await page.evaluate(async () => {
+      const fixture = await window.createApiFixture("");
+      const snapshots = [];
+      fixture.handle.subscribe(({ tabs, activeIndex }) =>
+        snapshots.push([tabs.length, activeIndex]),
+      );
+      fixture.source = "tab: 一\n正文\n\ntab: 二\n正文";
+      await fixture.handle.update({
+        source: fixture.source,
+      });
+      const initial = fixture.handle.getSnapshot().activeIndex;
+      fixture.handle.selectTab(1);
+      await fixture.handle.apply(
+        [
+          {
+            type: "remove-tab",
+            index: 1,
+          },
+        ],
+        {
+          expectedRevision: fixture.handle.getSnapshot().revision,
+        },
+      );
+      const changes = fixture.changes.length;
+      fixture.handle.dispose();
+      return {
+        snapshots,
+        initial,
+        changes,
+      };
+    });
+    assert.equal(result.initial, 0);
+    assert.equal(result.changes, 1);
+    assert.ok(
+      result.snapshots.every(([length, index]) =>
+        length ? index >= 0 && index < length : index === null,
+      ),
+    );
+  });
+
   await check("外部更新无保存回声、保留活动标签与焦点", async () =>
     page.evaluate(async () => {
       const before = window.primary.changes.length;
@@ -773,7 +814,7 @@ try {
 
   await check("用户词表、正则规则和配置更新可以被实际编辑器消费", async () => {
     await page.evaluate(async () => {
-      window.codeTabApi.completion.registerWords({
+      window.removeTestWords = window.codeTabApi.completion.registerWords({
         id: "e2e-word",
         languages: ["shell"],
         words: [
@@ -783,7 +824,7 @@ try {
           },
         ],
       });
-      window.codeTabApi.completion.registerRule({
+      window.removeTestRule = window.codeTabApi.completion.registerRule({
         id: "e2e-rule",
         languages: ["shell"],
         match: /docker\s+\w*$/,
@@ -828,8 +869,8 @@ try {
       if (!window.primary.source.includes("\necho deploy\n")) {
         throw new Error("自定义词表未消费");
       }
-      window.codeTabApi.completion.unregister("e2e-word");
-      window.codeTabApi.completion.unregister("e2e-rule");
+      window.removeTestWords();
+      window.removeTestRule();
     });
   });
 

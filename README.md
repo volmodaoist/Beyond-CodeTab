@@ -38,7 +38,7 @@
 - 🧩 **支持多种 tab 内容，而不仅仅是代码块**
 
   - ⌨️ 支持普通 Markdown、表格、图片、笔记，以及第三方插件嵌入，比如 Excalidraw 绘图
-  - 📽 支持 Excalidraw Frame Deck，单独嵌入的画布包含多个 Frame 时可逐页浏览，效果类似 PPT 翻页，详见[说明](docs/feat/excalidraw-frame-deck.md)。
+  - 📽 支持 Excalidraw Frame Deck，单独嵌入的画布包含多个 Frame 时可逐页浏览，效果类似 PPT 翻页，详见[说明](docs/feat/plugin-integrations.md#excalidraw)。
   - 🧑‍💻 支持代码块，相较于原生的代码块，另外提供了可配置的代码补全，
     - 目前内置 Java、C、C++、Python、JavaScript、TypeScript、Go、Shell 词表补全，
     - 如果没有你常使用的编程语言，也可以自定义词表和规则，顺带一提，代码补全相关的插件放在 Core 模块，可独立复制使用，你可以整个剪切带走放进你项目里面，只要声明原作者的贡献~

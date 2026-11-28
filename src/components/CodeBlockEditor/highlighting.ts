@@ -3,6 +3,7 @@ import type { Extension, Range } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
 import type * as Prism from "prismjs";
+import { commentIndentKeymap } from "./commentIndent";
 import { findCodeBlockBody } from "./fences";
 import { findFencedCodeRanges } from "./fencedCodeRanges";
 import type { CodeRange } from "./fencedCodeRanges";
@@ -54,9 +55,10 @@ export function codeHighlighting(prism: typeof Prism, language: string): CodeHig
     },
   };
   // 高优先级 mark 位于宿主语法装饰内侧，配合局部样式只显示这一套 token 颜色。
+  const field = StateField.define(definition);
   const result: CodeHighlighting = {
     language,
-    extension: Prec.highest(StateField.define(definition)),
+    extension: [Prec.highest(field), commentIndentKeymap(field)],
   };
 
   return result;
@@ -83,9 +85,10 @@ export function mixedCodeHighlighting(prism: typeof Prism): CodeHighlighting {
       return EditorView.decorations.from(field);
     },
   };
+  const field = StateField.define(definition);
   const result: CodeHighlighting = {
     language: null,
-    extension: Prec.highest(StateField.define(definition)),
+    extension: [Prec.highest(field), commentIndentKeymap(field)],
   };
   return result;
 }

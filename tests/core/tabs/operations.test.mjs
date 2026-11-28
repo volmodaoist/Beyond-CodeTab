@@ -5,15 +5,16 @@ import { fileURLToPath } from "node:url";
 
 const compiled = await build({
   stdin: {
-    contents: 'export * from "./api"; export * from "./operations"; export * from "./errors";',
-    resolveDir: fileURLToPath(new URL("../src/openapi/", import.meta.url)),
+    contents:
+      'export { applyTabOperations } from "./core/tabs/operations"; export { CodeTabErrorCode } from "./core/tabs/errors";',
+    resolveDir: fileURLToPath(new URL("../../../src/", import.meta.url)),
   },
   bundle: true,
   platform: "node",
   format: "esm",
   write: false,
 });
-const { createCodeTabApi, applyTabOperations, CodeTabErrorCode } = await import(
+const { applyTabOperations, CodeTabErrorCode } = await import(
   "data:text/javascript;base64," + Buffer.from(compiled.outputFiles[0].text).toString("base64")
 );
 
@@ -146,19 +147,4 @@ test("操作索引和标题校验覆盖 NaN、换行及未知操作", () => {
       code: CodeTabErrorCode.InvalidOperation,
     });
   }
-});
-
-test("公开解析与序列化保留嵌套代码块，并返回隔离的快照", () => {
-  const api = createCodeTabApi(async () => {
-    throw new Error("render not requested");
-  }, {});
-  const source = "tab: Python\n```python\nprint('tab: kept')\n```\n\ntab: 文档\n正文";
-  const parsed = api.parse(source);
-  assert.equal(parsed.length, 2);
-  assert.ok(Object.isFrozen(parsed[0]));
-  assert.equal(api.serialize(parsed), source);
-  assert.equal(api.errorCodes.Busy, CodeTabErrorCode.Busy);
-  assert.throws(() => api.parse(null), {
-    code: CodeTabErrorCode.InvalidOptions,
-  });
 });

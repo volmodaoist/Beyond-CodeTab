@@ -7,7 +7,7 @@ import { createCompletionEngine, parseCompletionConfiguration } from "./core/com
 import type { CompletionConfiguration, CompletionEngine } from "./core/completion";
 import { CompletionSettingsTab, emptyCompletionConfiguration } from "./completionSettings";
 import { fencePairingExtension } from "./components/CodeBlockEditor";
-import { registerTabReferenceNavigation } from "./tabReferenceNavigation";
+import { registerTabReferenceNavigation } from "./workspace/tabReferenceNavigation";
 import type { TabGroupController } from "./components/MultiTab";
 
 // 外层默认使用四个反引号，内部便可直接放常见的三个反引号代码块。

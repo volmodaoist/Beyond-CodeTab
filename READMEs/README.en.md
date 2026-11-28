@@ -35,7 +35,7 @@ Each tab supports:
   - Click content to edit in place. The editor grows and shrinks with the text.
 - 🧩 **More than code blocks**:
   - Use Markdown, tables, images, note embeds, and content from other plugins, including Excalidraw drawings.
-  - With Excalidraw Frame Deck, a standalone drawing embed containing multiple frames can be browsed like presentation slides. [Details](../docs/feat/excalidraw-frame-deck.md).
+  - With Excalidraw Frame Deck, a standalone drawing embed containing multiple frames can be browsed like presentation slides. [Details](../docs/feat/plugin-integrations.md#excalidraw).
   - Code tabs offer configurable completion beyond the native code block experience. Built-in word lists cover Java, C, C++, Python, JavaScript, TypeScript, Go, and Shell.
   - Add your own dictionaries and rules for other languages or project-specific terms. The portable completion core can be copied into another project; credit the original author's contribution when reusing it.
 - ⚡️ **Three buttons in the tab bar**:

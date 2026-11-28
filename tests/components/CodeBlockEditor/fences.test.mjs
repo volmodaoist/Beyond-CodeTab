@@ -11,7 +11,7 @@ const compiled = await build({
       export { EditorView } from "@codemirror/view";
       export * from "./src/components/CodeBlockEditor/fences";
     `,
-    resolveDir: fileURLToPath(new URL("../", import.meta.url)),
+    resolveDir: fileURLToPath(new URL("../../../", import.meta.url)),
     loader: "ts",
   },
   bundle: true,

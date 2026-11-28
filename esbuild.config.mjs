@@ -17,6 +17,7 @@ const options = {
     "@codemirror/view",
     "@codemirror/autocomplete",
     "@codemirror/commands",
+    "@codemirror/language",
   ],
   format: "cjs",
   platform: "browser",
@@ -48,17 +49,18 @@ const options = {
           const sources = await Promise.all([
             readFile(new URL("src/openapi/types.ts", import.meta.url), "utf8"),
             readFile(new URL("src/core/completion/types.ts", import.meta.url), "utf8"),
-            readFile(new URL("src/openapi/errors.ts", import.meta.url), "utf8"),
+            readFile(new URL("src/core/tabs/model.ts", import.meta.url), "utf8"),
+            readFile(new URL("src/core/tabs/errors.ts", import.meta.url), "utf8"),
             readFile(new URL("src/core/completion/errors.ts", import.meta.url), "utf8"),
           ]);
           const types = sources
-            .slice(0, 2)
+            .slice(0, 3)
             .map((text) =>
-              text.replace(/^import type .*?;\n/gm, (line) =>
+              text.replace(/^(?:import|export) type .*? from .*?;\n/gm, (line) =>
                 line.includes('"obsidian"') ? line : "",
               ),
             );
-          const enums = sources.slice(2).map((text) => text.slice(0, text.indexOf("export class")));
+          const enums = sources.slice(3).map((text) => text.slice(0, text.indexOf("export class")));
           await writeFile(
             new URL("dist/code-tab-api.d.ts", import.meta.url),
             [...types, ...enums].join("\n"),

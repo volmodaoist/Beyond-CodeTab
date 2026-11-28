@@ -3,7 +3,7 @@ import type { MarkdownPostProcessorContext } from "obsidian";
 import type CodeTabPlugin from "../main";
 import { renderTabGroup } from "../components/MultiTab";
 import type { TabGroupController, TabGroupHost } from "../components/MultiTab";
-import { CodeTabError, CodeTabErrorCode } from "./errors";
+import { CodeTabError, CodeTabErrorCode } from "../core/tabs/errors";
 import { createCodeTabApi } from "./api";
 import type { CodeTabApi, CodeTabHandle, CodeTabRenderOptions } from "./types";
 import type { CompletionEngine } from "../core/completion";

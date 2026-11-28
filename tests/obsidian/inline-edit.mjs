@@ -534,6 +534,38 @@ try {
     }
   }
 
+  const commentLine = "mixed.sort(key=int)  # 比较时转为 int，但输出原值";
+  const commentSource = "```python\n" + commentLine + "\n```";
+  await setNoteMarkdown(initial.replace(code, commentSource));
+  await page.waitForFunction(
+    (text) =>
+      [...document.querySelectorAll(".code-tab__panel pre code")].some(
+        (el) => el.checkVisibility() && el.textContent.trim() === text,
+      ),
+    commentLine,
+  );
+  await enterEditor();
+  await page.evaluate(() => {
+    const editor = window.codeTabTestEmbed.editor;
+    editor.setCursor({
+      line: 1,
+      ch: editor.getLine(1).indexOf("#"),
+    });
+  });
+  await page.keyboard.press("Tab");
+  const shifted = await editorContent();
+  assert.match(
+    shifted,
+    /^```python\nmixed\.sort\(key=int\) {2}[ \t]+# 比较时转为 int，但输出原值\n```$/,
+  );
+  await page.keyboard.press("Meta+z");
+  assert.equal(await editorContent(), commentSource);
+  await page.keyboard.press("Meta+Shift+z");
+  await page.keyboard.press("Meta+Enter");
+  await waitForPreview();
+  assert.equal(await fileContent(), initial.replace(code, shifted));
+  console.log("PASS inline comment Tab, undo and save");
+
   await setNoteMarkdown(initial);
   await page.waitForFunction(() => {
     const visible = [...document.querySelectorAll(".code-tab")].find((el) => el.checkVisibility());

@@ -16,17 +16,16 @@
 | ------------------------------------------------------ | ---------------------------------------------------------- |
 | [API 使用说明](../src/openapi/api-doc.md)              | 发现 API、类型声明、挂载 options、句柄、标签操作和补全注册 |
 | [宿主渲染契约](host-rendering.md)                      | 两条数据路径、保存冲突、Busy、预览失败、只读和生命周期     |
-| [原子 API 设计](feat/public-api.md)                    | 接口边界、保存事务和后续扩展的取舍                         |
 | [补全 Core](feat/code-completion-core.md)              | 词表、规则、UTF-16 范围、配置与编辑器适配                  |
 | [可复制补全模块](../src/core/completion/README.md)     | 整体复制使用、最小调用示例、独立测试和许可证               |
-| [Excalidraw Frame Deck](feat/excalidraw-frame-deck.md) | 自动识别、Frame 排序、嵌入与降级边界                       |
+| [对其他插件的支持](feat/plugin-integrations.md) | Excalidraw 画板翻页、导图 Markdown 双链补全 |
 
 OpenAPI 是插件之间的本地 TypeScript/DOM 接口，没有 HTTP 服务。外部宿主接管自己的持久化与撤销，Beyond-CodeTab 负责标签组件和编辑会话。
 
 ## 开发与维护
 
-- [Obsidian 插件开发入门](tech/obsidian-plugin-development-guide.md)：加载、渲染、编辑、保存、组件生命周期和本地调试。
-- [Obsidian 扩展点与官方 API 导览](tech/obsidian-extension-points-and-api.md)：按任务查找宿主能力。
+- [Obsidian 插件开发入门](tech/obsidian-plugin-development-guide.md)：用一个 Python 标签走通本地安装、预览、编辑与安全回写。
+- [Obsidian 扩展点与官方 API 导览](tech/obsidian-extension-points-and-api.md)：按任务查找宿主 API，区分插件级扩展、局部编辑器扩展和私有接口。
 - [测试说明](../tests/test-guide.md)：核心检查、八组真实 Obsidian 回归、产物与定位标识。
 - [演进记录](evolution-history.md)：版本基线、重要改动和来源。
 - [代码约定](../AGENTS.md)：风格、验证、提交说明与发布要求。

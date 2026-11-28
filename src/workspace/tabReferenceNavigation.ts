@@ -1,7 +1,7 @@
 import { MarkdownView, Notice } from "obsidian";
 import type { EditorPosition, EditorRange, OpenViewState } from "obsidian";
-import type CodeTabPlugin from "./main";
-import { findReferencedTab } from "./components/MultiTab";
+import type CodeTabPlugin from "../main";
+import { findReferencedTab } from "./tabReferences";
 
 /** 专用协议只追加标签选择；文件和原生块定位仍由 Obsidian 完成。 */
 export function registerTabReferenceNavigation(plugin: CodeTabPlugin): void {

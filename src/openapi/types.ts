@@ -1,12 +1,8 @@
+import type { CodeTabData, CodeTabOperation } from "../core/tabs/model";
+export type { CodeTabData, CodeTabOperation } from "../core/tabs/model";
 import type { Component } from "obsidian";
 import type { CompletionEngine } from "../core/completion";
-import type { CodeTabErrorCode } from "./errors";
-
-export interface CodeTabData {
-  readonly id?: string;
-  readonly title: string;
-  readonly content: string;
-}
+import type { CodeTabErrorCode } from "../core/tabs/errors";
 
 export interface CodeTabRenderOptions {
   container: HTMLElement;
@@ -36,12 +32,6 @@ export interface CodeTabSnapshot {
   readonly rendering: boolean;
 }
 
-export type CodeTabOperation =
-  | { type: "insert-tab"; index: number; tab: CodeTabData }
-  | { type: "replace-tab"; index: number; tab: CodeTabData }
-  | { type: "remove-tab"; index: number }
-  | { type: "move-tab"; fromIndex: number; toIndex: number };
-
 export interface CodeTabApplyOptions {
   expectedRevision: number;
 }
@@ -59,9 +49,21 @@ export interface CodeTabHandle {
   dispose(): void;
 }
 
+export type SharedCompletion = Pick<
+  CompletionEngine,
+  | "errorCodes"
+  | "languages"
+  | "complete"
+  | "registerWords"
+  | "registerRule"
+  | "list"
+  | "getRevision"
+  | "subscribe"
+>;
+
 export interface CodeTabApi {
   readonly errorCodes: Readonly<typeof CodeTabErrorCode>;
-  readonly completion: CompletionEngine;
+  readonly completion: SharedCompletion;
   readonly capabilities: readonly string[];
   parse(source: string): readonly CodeTabData[];
   serialize(tabs: readonly CodeTabData[]): string;

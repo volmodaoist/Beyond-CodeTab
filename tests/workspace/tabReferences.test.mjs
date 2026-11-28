@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 const bundled = await build({
   stdin: {
     contents:
-      'export * from "./src/markdown"; export * from "./src/components/MultiTab/tabReferences"; export * from "./src/openapi/operations";',
-    resolveDir: fileURLToPath(new URL("../", import.meta.url)),
+      'export * from "./src/core/tabs/syntax"; export * from "./src/workspace/notePersistence"; export * from "./src/workspace/tabReferences"; export * from "./src/core/tabs/operations";',
+    resolveDir: fileURLToPath(new URL("../../", import.meta.url)),
   },
   bundle: true,
   platform: "node",

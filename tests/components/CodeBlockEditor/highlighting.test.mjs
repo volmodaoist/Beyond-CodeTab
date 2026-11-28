@@ -9,11 +9,12 @@ const compiled = await build({
   stdin: {
     contents: `
       export { EditorState } from "@codemirror/state";
-      export { EditorView } from "@codemirror/view";
+      export { EditorView, keymap } from "@codemirror/view";
+      export { indentUnit } from "@codemirror/language";
       export { codeHighlighting, mixedCodeHighlighting } from "./src/components/CodeBlockEditor/highlighting";
       export { findFencedCodeRanges } from "./src/components/CodeBlockEditor/fencedCodeRanges";
     `,
-    resolveDir: fileURLToPath(new URL("../", import.meta.url)),
+    resolveDir: fileURLToPath(new URL("../../../", import.meta.url)),
     loader: "ts",
   },
   bundle: true,
@@ -21,10 +22,17 @@ const compiled = await build({
   format: "esm",
   write: false,
 });
-const { EditorState, EditorView, codeHighlighting, findFencedCodeRanges, mixedCodeHighlighting } =
-  await import(
-    "data:text/javascript;base64," + Buffer.from(compiled.outputFiles[0].text).toString("base64")
-  );
+const {
+  EditorState,
+  EditorView,
+  keymap,
+  indentUnit,
+  codeHighlighting,
+  findFencedCodeRanges,
+  mixedCodeHighlighting,
+} = await import(
+  "data:text/javascript;base64," + Buffer.from(compiled.outputFiles[0].text).toString("base64")
+);
 
 function tokens(state) {
   const result = [];
@@ -144,4 +152,55 @@ test("围栏扫描独立处理别名、波浪围栏和未闭合围栏", () => {
   assert.equal(result.length, 1);
   assert.equal(result[0].language, "cpp");
   assert.equal(source.slice(result[0].from, result[0].to), "int value = 1;");
+});
+
+test("Tab 移动行尾注释，保留代码和反向选区；其他位置交给宿主", () => {
+  const code = '    print("# 字符串")  # 说明';
+  const source = "```python\n" + code + "\n    # 独立注释\n```";
+  const marker = source.indexOf("# 说明");
+  const original = EditorState.create({
+    doc: source,
+    extensions: [codeHighlighting(Prism, "python").extension, indentUnit.of("    ")],
+  });
+  function pressTab(anchor, head = anchor) {
+    let state = original.update({
+      selection: {
+        anchor,
+        head,
+      },
+    }).state;
+    const binding = state
+      .facet(keymap)
+      .flat()
+      .find((binding) => binding.key === "Tab");
+    const handled = binding.run({
+      state,
+      dispatch(spec) {
+        state = state.update(spec).state;
+      },
+    });
+    return {
+      state,
+      handled,
+    };
+  }
+  for (const [anchor, head] of [
+    [marker, marker],
+    [marker + 4, marker],
+    [marker + 2, marker + 2],
+  ]) {
+    const { state, handled } = pressTab(anchor, head);
+    assert.equal(handled, true);
+    assert.equal(state.doc.toString(), source.replace("# 说明", "    # 说明"));
+    assert.equal(state.selection.main.anchor, anchor + 4);
+    assert.equal(state.selection.main.head, head + 4);
+  }
+  for (const [anchor, head] of [
+    [source.indexOf("# 字符串")],
+    [source.indexOf("print")],
+    [source.indexOf("# 独立")],
+    [marker, source.indexOf("# 独立")],
+  ]) {
+    assert.equal(pressTab(anchor, head).handled, false);
+  }
 });

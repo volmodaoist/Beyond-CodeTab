@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const compiled = await build({
   entryPoints: [
-    fileURLToPath(new URL("../src/components/MultiTab/tabContent.ts", import.meta.url)),
+    fileURLToPath(new URL("../../../src/components/MultiTab/tabContent.ts", import.meta.url)),
   ],
   bundle: true,
   format: "esm",

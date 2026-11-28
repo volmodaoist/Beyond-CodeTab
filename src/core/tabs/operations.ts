@@ -1,5 +1,5 @@
 import { CodeTabError, CodeTabErrorCode } from "./errors";
-import type { CodeTabData, CodeTabOperation } from "./types";
+import type { CodeTabData, CodeTabOperation } from "./model";
 
 export interface TabOperationResult {
   tabs: CodeTabData[];

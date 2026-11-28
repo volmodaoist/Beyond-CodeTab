@@ -1,6 +1,6 @@
 import { MarkdownView } from "obsidian";
 import type { App, EditorPosition, OpenViewState } from "obsidian";
-import { findTabBlock } from "../../markdown";
+import { findTabBlock } from "../../workspace/tabBlocks";
 
 /** 整组源码交给原生笔记编辑器，保存和撤销沿用 Obsidian。 */
 export async function openTabSource(

@@ -1,12 +1,7 @@
 import type { App, TFile } from "obsidian";
-import {
-  createTabFence,
-  findTabBlock,
-  normalizeNewlines,
-  parseTabs,
-  serializeTabs,
-} from "../../markdown";
-import type { TabData } from "./types";
+import { createTabFence, findTabBlock, scanTabBlocks } from "./tabBlocks";
+import { parseTabs, serializeTabs } from "../core/tabs/syntax";
+import type { TabData } from "../core/tabs/model";
 
 export interface TabReference {
   blockId: string;
@@ -178,32 +173,18 @@ export function resolveReferencedTab(
   blockId: string,
   tabId: string,
 ): ReferencedTab | null {
-  const lines = normalizeNewlines(text).split("\n");
-  for (let start = 0; start < lines.length; start += 1) {
-    const opening = lines[start].match(/^ {0,3}(`{3,}|~{3,})tab\s*$/);
-    if (!opening) {
+  for (const block of scanTabBlocks(text)) {
+    if (block.referenceId !== blockId) {
       continue;
     }
-    for (let end = start + 1; end < lines.length; end += 1) {
-      const closing = lines[end].match(/^ {0,3}(`{3,}|~{3,})\s*$/);
-      if (!closing || closing[1][0] !== opening[1][0] || closing[1].length < opening[1].length) {
-        continue;
-      }
-      if (lines[end + 1]?.trim() === "^" + blockId) {
-        const tabs = parseTabs(lines.slice(start + 1, end).join("\n"));
-        const index = tabs.findIndex((tab) => tab.id === blockId + "-" + tabId);
-        if (index >= 0) {
-          const target: ReferencedTab = {
-            line: start,
-            index,
-            anchorLine: end + 1,
-          };
-          return target;
-        }
-        return null;
-      }
-      start = end;
-      break;
+    const index = parseTabs(block.source).findIndex((tab) => tab.id === blockId + "-" + tabId);
+    if (index >= 0) {
+      const target: ReferencedTab = {
+        line: block.line,
+        index,
+        anchorLine: block.anchorLine,
+      };
+      return target;
     }
   }
   return null;

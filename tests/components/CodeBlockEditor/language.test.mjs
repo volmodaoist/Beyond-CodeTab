@@ -5,7 +5,7 @@ import { build } from "esbuild";
 
 const compiled = await build({
   entryPoints: [
-    fileURLToPath(new URL("../src/components/CodeBlockEditor/language.ts", import.meta.url)),
+    fileURLToPath(new URL("../../../src/components/CodeBlockEditor/language.ts", import.meta.url)),
   ],
   bundle: true,
   format: "esm",

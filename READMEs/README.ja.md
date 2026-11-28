@@ -35,7 +35,7 @@ Markdown、コード、表を切り替え可能なタブに整理し、関連す
   - 内容をクリックして直接編集できます。編集領域は文章量に合わせて伸縮します。
 - 🧩 **コード以外の内容にも対応**
   - 通常の Markdown、表、画像、ノートの埋め込み、Excalidraw など他のプラグインの埋め込みを扱えます。
-  - Excalidraw Frame Deck は、単独で埋め込んだ図に複数の Frame がある場合、スライドのようにページを切り替えて表示します。[詳細](../docs/feat/excalidraw-frame-deck.md)。
+  - Excalidraw Frame Deck は、単独で埋め込んだ図に複数の Frame がある場合、スライドのようにページを切り替えて表示します。[詳細](../docs/feat/plugin-integrations.md#excalidraw)。
   - コードタブでは、標準のコードブロックに加えて、設定可能な補完を利用できます。Java、C、C++、Python、JavaScript、TypeScript、Go、Shell の辞書を内蔵しています。
   - 独自の辞書やルールを追加できます。補完 Core は独立したモジュールとして別のプロジェクトへコピーでき、再利用時には元の作者の貢献を明記してください。
 - ⚡️ **タブバー右側の 3 つのボタン**

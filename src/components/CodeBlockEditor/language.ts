@@ -1,12 +1,8 @@
-import { findCodeBlockBody } from "./fences";
+import { singleFence } from "../../core/markdown/fences";
 
 /** 只识别整个标签中的单个代码块，混合 Markdown 没有唯一的语言可修改。 */
 export function getCodeLanguage(source: string): string | null {
-  if (!findCodeBlockBody(source)) {
-    return null;
-  }
-  const opening = source.match(/^ {0,3}(?:`{3,}|~{3,})[\t ]*([^\s]*)/);
-  return opening ? opening[1] : null;
+  return singleFence(source)?.language ?? null;
 }
 
 /** 类型名不设语言白名单；只排除会改变 Markdown 围栏结构的空白和围栏字符。 */

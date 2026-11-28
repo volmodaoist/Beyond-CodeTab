@@ -47,11 +47,9 @@ Document 发现监听覆盖主窗口和新弹出窗口，并随关闭清理。�
 
 专用跳转不指定 `mode` 或 `source`，保留目标 MarkdownView 的现有模式；已有目标标签页优先复用。实时预览的光标定位到围栏外的组锚点行，滚动定位到围栏起点，避免原生块高亮将光标移进围栏而展开源码。源码模式将光标定位到围栏起点。
 
-链接使用笔记路径和 Vault 名称，重命名这些字段后需要重新生成；标签标题和排序变化不需要重新生成。
-
 ## 实现与验证
 
-`src/openapi/render.ts` 管理容器所有权与生命周期，公开挂载及普通 Markdown 共用 `MultiTab/tabGroup.ts`。普通 Markdown 保存继续走 Vault 源码匹配路径；宿主保存只走回调。
+`src/openapi/render.ts` 管理容器所有权与生命周期，公开挂载及普通 Markdown 共用 `MultiTab/tabGroup.ts`。UI 和 `apply` 都通过 `tabSession.ts` 和 `core/tabs/operations.ts` 计算并接受变更；`update` 只同步，不触发保存。原生笔记通过 `workspace/tabBlocks.ts` 按真实换行定位原文，再由 `notePersistence.ts` 安全写回；第三方宿主只走 `onChange`。
 
 补全引擎独立位于 `src/core/completion/`，详见 [补全 Core](feat/code-completion-core.md)。共享引擎应由 Beyond-CodeTab 释放，注册者只清理自己的规则。
 

@@ -1,16 +1,27 @@
-import { parseTabs, serializeTabs } from "../markdown";
-import { CodeTabError, CodeTabErrorCode } from "./errors";
-import { copyTab } from "./operations";
-import type { CodeTabApi, CodeTabHandle, CodeTabRenderOptions } from "./types";
+import { assertTabStructure, parseTabs, serializeTabs } from "../core/tabs/syntax";
+import { CodeTabError, CodeTabErrorCode } from "../core/tabs/errors";
+import { copyTab } from "../core/tabs/operations";
+import type { CodeTabApi, CodeTabHandle, CodeTabRenderOptions, SharedCompletion } from "./types";
 import type { CompletionEngine } from "../core/completion";
 
 export function createCodeTabApi(
   render: (options: CodeTabRenderOptions) => Promise<CodeTabHandle>,
   completion: CompletionEngine,
 ): CodeTabApi {
+  // 显式构造运行时接口：只收窄 TypeScript 类型，仍会把全局 configure/dispose 暴露给 JS 插件。
+  const shared: SharedCompletion = {
+    errorCodes: completion.errorCodes,
+    languages: completion.languages,
+    complete: completion.complete,
+    registerWords: completion.registerWords,
+    registerRule: completion.registerRule,
+    list: completion.list,
+    getRevision: completion.getRevision,
+    subscribe: completion.subscribe,
+  };
   const api: CodeTabApi = {
     errorCodes: Object.freeze(CodeTabErrorCode),
-    completion,
+    completion: Object.freeze(shared),
     capabilities: Object.freeze([
       "render",
       "update",
@@ -33,7 +44,10 @@ export function createCodeTabApi(
       if (!Array.isArray(tabs)) {
         throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "tabs 必须是数组");
       }
-      return serializeTabs(tabs.map(copyTab));
+      const data = tabs.map(copyTab);
+      const source = serializeTabs(data);
+      assertTabStructure(data, source);
+      return source;
     },
     render,
   };
