@@ -31,7 +31,7 @@ const content = group.getByTestId("code-tab-editor").locator(".cm-content");
 const fileContent = () => readFile(join(vault, "Test.md"), "utf8");
 const editorContent = () => page.evaluate(() => window.codeTabTestEmbed.editor.getValue());
 
-async function reset(mode, theme) {
+async function reset(mode, theme, markdown = initial) {
   await page.evaluate(
     async ({ initial, mode, theme }) => {
       const file = app.vault.getAbstractFileByPath("Test.md");
@@ -63,7 +63,7 @@ async function reset(mode, theme) {
       });
     },
     {
-      initial,
+      initial: markdown,
       mode,
       theme,
     },
@@ -286,6 +286,67 @@ try {
     }
   }
 
+  // 原生补全出的空围栏只有两行，进入编辑时仍应识别 Python 并提供空正文。
+  const emptyPython = "```python\n```";
+  for (const [mode, newline] of [
+    ["preview", "\n"],
+    ["source", "\r\n"],
+  ]) {
+    const emptyNote = initial.replace(code, emptyPython).replaceAll("\n", newline);
+    await reset(mode, "light", emptyNote);
+    await enterEditor();
+    assert.equal(await language.inputValue(), "python");
+    assert.equal((await content.innerText()).trim(), "", "空代码正文不显示围栏");
+    assert.equal(await editorContent(), "```python\n\n```");
+    assert.equal(await fileContent(), emptyNote, "进入编辑不改写空围栏");
+    await group.screenshot({
+      path: join(directory, "empty-python-" + mode + ".png"),
+    });
+    await content.press("Escape");
+    await waitForPreview();
+    assert.equal(await fileContent(), emptyNote, "取消保持原来的两行围栏");
+
+    await enterEditor();
+    await content.press("Meta+Enter");
+    await waitForPreview();
+    assert.equal(await fileContent(), emptyNote, "未修改保存不增加空行");
+
+    await enterEditor();
+    await content.focus();
+    await page.keyboard.type("enu");
+    await content.press("Control+Space");
+    const candidate = page
+      .locator(".code-tab__completion-tooltip li")
+      .filter({
+        hasText: "enumerate",
+      })
+      .first();
+    await candidate.waitFor();
+    await candidate.click();
+    await page.keyboard.insertText("(range(3))");
+    assert.equal(await language.inputValue(), "python");
+    await content.press("Meta+Enter");
+    await waitForPreview();
+    const expected = emptyNote.replace(
+      emptyPython.replaceAll("\n", newline),
+      "```python\nenumerate(range(3))\n```".replaceAll("\n", newline),
+    );
+    assert.equal(await fileContent(), expected, "补全后的代码写在 Python 围栏中并保留文件换行");
+    await enterEditor();
+    await content.press("Meta+a");
+    await content.press("Backspace");
+    assert.equal(await language.inputValue(), "python", "清空正文仍保留 Python 类型");
+    await content.press("Escape");
+    await waitForPreview();
+    assert.equal(await fileContent(), expected);
+    reports.push({
+      mode,
+      scenario: "empty-python",
+      result: "passed",
+    });
+    console.log("PASS empty Python fence", mode);
+  }
+
   // 同步文件系统短暂拒绝写入时自动重试；新增动作只应执行一次，不能产生幽灵标签。
   await reset("preview", "light");
   await page.evaluate(() => {
@@ -353,6 +414,23 @@ try {
   await language.press("Meta+Enter");
   await waitForPreview();
   assert.ok((await fileContent()).includes("```sql\nSELECT 42;\n```"));
+
+  // 降级编辑器同样使用带空正文行的副本，保存时不能把代码粘到结束围栏上。
+  const emptyNote = initial.replace(code, emptyPython);
+  await reset("preview", "light", emptyNote);
+  await enterEditor();
+  const fallback = group.getByTestId("code-tab-fallback");
+  assert.equal(await language.inputValue(), "python");
+  assert.equal(await fallback.inputValue(), "");
+  await fallback.press("Meta+Enter");
+  await waitForPreview();
+  assert.equal(await fileContent(), emptyNote);
+  await enterEditor();
+  await fallback.fill("print(42)");
+  await fallback.press("Meta+Enter");
+  await waitForPreview();
+  assert.equal(await fileContent(), emptyNote.replace(emptyPython, "```python\nprint(42)\n```"));
+  console.log("PASS empty Python fence fallback");
   assert.deepEqual(errors, []);
   await writeFile(join(directory, "report.json"), JSON.stringify(reports, null, 2));
   console.log("PASS write conflict and fallback language");

@@ -1,4 +1,4 @@
-export { codeBlockEditorExtensions, findCodeBlockBody } from "./fences";
+export { codeBlockEditorExtensions, findCodeBlockBody, prepareCodeBlockSource } from "./fences";
 export { fencePairingExtension } from "./fencePairing";
 export type { CodeBlockBody } from "./fences";
 export { codeHighlighting, mixedCodeHighlighting } from "./highlighting";

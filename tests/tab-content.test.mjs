@@ -18,6 +18,43 @@ const { readTabContent, writeTabContent } = await import(
 
 const table = "| 标识 | 说明 |\n| --- | --- |\n| id | 标识符 |";
 
+test("紧邻的空代码围栏保留语言，编辑时补正文行，未修改保存保持原文", () => {
+  for (const [source, renderType, editorSource] of [
+    ["```python\n```", "python", "```python\n\n```"],
+    ["~~~~c++\n~~~~", "c++", "~~~~c++\n\n~~~~"],
+    ["```python\r\n```", "python", "```python\n\n```"],
+  ]) {
+    const content = readTabContent(source);
+    assert.equal(content.kind, "code");
+    assert.equal(content.renderType, renderType);
+    assert.equal(content.editorSource, editorSource);
+    assert.equal(writeTabContent(content, editorSource, renderType), source);
+    const edited = editorSource.replace("\n\n", "\nprint(1)\n");
+    assert.equal(writeTabContent(content, edited, renderType), edited);
+  }
+  const source = "```python\n```";
+  const content = readTabContent(source);
+  assert.equal(
+    writeTabContent(content, content.editorSource, "javascript"),
+    "```javascript\n\n```",
+  );
+});
+
+test("紧邻的空 Markdown 围栏编辑后保留包装，未闭合文本保持 Markdown", () => {
+  const source = "```md\n```";
+  const content = readTabContent(source);
+  assert.equal(content.kind, "markdown");
+  assert.equal(content.renderType, "md");
+  assert.equal(content.editorSource, "");
+  assert.equal(writeTabContent(content, "", "md"), source);
+  assert.equal(writeTabContent(content, "说明", "md"), "```md\n说明\n```");
+  for (const text of ["```python\nprint(1)", "说明\n```", "````python\n```", "```\n普通内容"]) {
+    const markdown = readTabContent(text);
+    assert.equal(markdown.kind, "markdown");
+    assert.equal(markdown.editorSource, text);
+  }
+});
+
 test("普通 Markdown、表格和画布链接保留全文，不需要代码围栏", () => {
   for (const source of [
     table,

@@ -1,4 +1,4 @@
-import { findCodeBlockBody } from "../CodeBlockEditor";
+import { findCodeBlockBody, prepareCodeBlockSource } from "../CodeBlockEditor";
 import type { CodeBlockBody } from "../CodeBlockEditor";
 import { getCodeLanguage, replaceCodeLanguage } from "../CodeBlockEditor";
 
@@ -9,7 +9,7 @@ export interface TabContent {
   editorSource: string;
   renderType: string;
   kind: "code" | "markdown";
-  /** 原始单围栏的正文范围；混合 Markdown 没有这个范围。 */
+  /** 编辑副本中单围栏的正文范围；混合 Markdown 没有这个范围。 */
   body: CodeBlockBody | null;
 }
 
@@ -23,12 +23,13 @@ export function isMarkdownType(renderType: string): boolean {
  * 不为表格、图片、画布再造格式，继续使用标准 Markdown 和 ![[文件]] 嵌入语法。
  */
 export function readTabContent(source: string): TabContent {
-  const body = findCodeBlockBody(source);
-  const renderType = body ? getCodeLanguage(source) || "text" : "markdown";
+  const prepared = prepareCodeBlockSource(source);
+  const body = findCodeBlockBody(prepared);
+  const renderType = body ? getCodeLanguage(prepared) || "text" : "markdown";
   const markdown = !body || isMarkdownType(renderType);
   const content: TabContent = {
     source,
-    editorSource: markdown && body ? source.slice(body.from, body.to) : source,
+    editorSource: markdown && body ? prepared.slice(body.from, body.to) : prepared,
     renderType,
     kind: markdown ? "markdown" : "code",
     body,
@@ -39,14 +40,17 @@ export function readTabContent(source: string): TabContent {
 
 /** 保存时转换一次格式；输入类型名不会销毁正在使用的编辑器或正文撤销历史。 */
 export function writeTabContent(content: TabContent, edited: string, renderType: string): string {
+  // 编辑副本可能补过空正文行；未修改时返回原文，避免仅进入编辑就改变文件。
+  if (edited === content.editorSource && renderType === content.renderType) {
+    return content.source;
+  }
   const body = content.kind === "code" ? findCodeBlockBody(edited) : null;
   const text = body ? edited.slice(body.from, body.to) : edited;
   if (isMarkdownType(renderType)) {
     // 已有 Markdown 围栏且类型未改时保留原有格式；代码切换到 Markdown 时释放外层围栏。
     if (content.kind === "markdown" && content.body && renderType === content.renderType) {
-      return (
-        content.source.slice(0, content.body.from) + text + content.source.slice(content.body.to)
-      );
+      const prepared = prepareCodeBlockSource(content.source);
+      return prepared.slice(0, content.body.from) + text + prepared.slice(content.body.to);
     }
     return text;
   }

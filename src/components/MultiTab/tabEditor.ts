@@ -133,7 +133,9 @@ export class TabEditor extends Component {
       // textarea 只显示代码正文；恢复原围栏后与原生编辑器共用格式转换逻辑。
       const body = this.content.body;
       edited =
-        this.content.source.slice(0, body.from) + edited + this.content.source.slice(body.to);
+        this.content.editorSource.slice(0, body.from) +
+        edited +
+        this.content.editorSource.slice(body.to);
     }
     return writeTabContent(this.content, edited, renderType);
   }
@@ -270,7 +272,7 @@ export class TabEditor extends Component {
     const body = this.content.body;
     this.fallback.value =
       this.content.kind === "code" && body
-        ? this.content.source.slice(body.from, body.to)
+        ? this.content.editorSource.slice(body.from, body.to)
         : this.content.editorSource;
     this.fallback.spellcheck = false;
     this.fallback.rows = 1;

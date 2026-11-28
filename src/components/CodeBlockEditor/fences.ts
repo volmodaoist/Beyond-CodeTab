@@ -49,6 +49,16 @@ export function findCodeBlockBody(source: string): CodeBlockBody | null {
   return null;
 }
 
+/** 紧邻的开闭围栏没有正文行；只为编辑副本补出空行，其他源码保持原样。 */
+export function prepareCodeBlockSource(source: string): string {
+  const lines = source.split(/\r?\n/);
+  if (lines.length !== 2) {
+    return source;
+  }
+  const prepared = lines.join("\n\n");
+  return findCodeBlockBody(prepared) ? prepared : source;
+}
+
 function foldedFences(doc: Text): DecorationSet {
   const body = findCodeBlockBody(doc.toString());
   if (!body) {
