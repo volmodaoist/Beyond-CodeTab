@@ -20,6 +20,7 @@ function help() {
   console.log(`Beyond-CodeTab 常用命令
 
 make                         显示帮助
+make release                 从干净 main 发布清单版本（创建并推送 tag，Actions 生成 Release）
 make deps                    安装依赖
 make build                   类型检查并构建到 dist/
 make dev                     监听源码变化并构建

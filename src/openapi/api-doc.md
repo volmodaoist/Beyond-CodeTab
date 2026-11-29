@@ -1,6 +1,6 @@
 # Beyond-CodeTab API 使用说明
 
-统一 API 位于 `src/openapi/`。已合入当前 `main`，新增能力尚未发布新 tag；旧的 `obsidian-codeblock-render` 事件已移除。
+统一 API 位于 `src/openapi/`。随 2.3.0 提供；旧的 `obsidian-codeblock-render` 事件已移除。
 
 ## 1. 获取 API 与类型提示
 

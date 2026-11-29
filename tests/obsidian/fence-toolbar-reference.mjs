@@ -181,7 +181,7 @@ try {
         await page.waitForFunction(
           () =>
             window.referenceSaveFailed &&
-            [...app.plugins.plugins["obsidian-code-tab"].referenceTargets.values()]
+            [...app.plugins.plugins["beyond-code-tab"].referenceTargets.values()]
               .flatMap((targets) => [...targets])
               .some((target) => target.getSnapshot().editing && !target.getSnapshot().saving),
         );
@@ -761,7 +761,7 @@ try {
     .evaluate(() => ({
       file: app.workspace.activeLeaf?.view?.file?.path,
       notices: [...document.querySelectorAll(".notice")].map((notice) => notice.textContent),
-      groups: [...app.plugins.plugins["obsidian-code-tab"].referenceTargets.entries()].map(
+      groups: [...app.plugins.plugins["beyond-code-tab"].referenceTargets.entries()].map(
         ([key, targets]) => ({
           key,
           snapshots: [...targets].map((target) => target.getSnapshot()),

@@ -25,7 +25,7 @@ export async function launchTestVault(initialMarkdown) {
   const directory = await mkdtemp(join(tmpdir(), "code-tab-e2e-"));
   const profile = join(directory, "profile");
   const vault = join(directory, "vault");
-  const plugin = join(vault, ".obsidian/plugins/obsidian-code-tab");
+  const plugin = join(vault, ".obsidian/plugins/beyond-code-tab");
   await mkdir(profile);
   await mkdir(plugin, {
     recursive: true,
@@ -59,7 +59,7 @@ export async function launchTestVault(initialMarkdown) {
       livePreview: true,
     }),
   );
-  await writeFile(join(vault, ".obsidian/community-plugins.json"), '["obsidian-code-tab"]');
+  await writeFile(join(vault, ".obsidian/community-plugins.json"), '["beyond-code-tab"]');
   await writeFile(join(vault, "Test.md"), initialMarkdown);
 
   const log = await open(join(directory, "obsidian.log"), "w");
@@ -122,7 +122,7 @@ export async function launchTestVault(initialMarkdown) {
     // 只观察插件创建的真实 embed，不替换 MarkdownRenderer、CodeMirror 或 Vault。
     // 首次启动偶尔会重载页面；waitForFunction 跨导航重试，且等工作区就绪后才安装观察器。
     await page.waitForFunction(() => {
-      if (!window.app?.workspace?.layoutReady || !app.plugins.plugins["obsidian-code-tab"]) {
+      if (!window.app?.workspace?.layoutReady || !app.plugins.plugins["beyond-code-tab"]) {
         return false;
       }
       const registry = app.embedRegistry;

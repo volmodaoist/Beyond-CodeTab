@@ -34,3 +34,13 @@ git commit --file /path/to/commit-message.txt
 ```
 
 Keep source attribution and license files. Update the affected user or API documentation when behavior changes. Architecture decisions belong in [evolution-history.md](docs/evolution-history.md).
+
+## Publish a release
+
+Update `manifest.json`, `package.json` and `package-lock.json` to the same new `x.y.z` version. Record the changes under that version in `docs/evolution-history.md`. Commit the release changes on `main`, then run:
+
+```bash
+make release
+```
+
+This runs the local checks, tags the current commit with the manifest version (no `v` prefix) and atomically pushes `main` and the tag to `volmodaoist/Beyond-CodeTab`. The existing GitHub Actions workflow builds and publishes the release with the installable files and API declarations. A local GitHub CLI login is not required. If the run fails after the tag is pushed, inspect or retry the workflow rather than moving the tag.

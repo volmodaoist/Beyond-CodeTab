@@ -44,11 +44,9 @@ gh repo edit volmodaoist/Beyond-CodeTab \
 
 ## Obsidian 官方社区插件列表
 
-截至本次文档整理，官方 [community-plugins.json](https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json) 中没有 `obsidian-code-tab` 或 `volmodaoist/Beyond-CodeTab` 对应条目。因此还不能在 Obsidian 内直接按 Beyond-CodeTab 搜索安装。
+GitHub Release 与官方社区收录是两步。正式版本的 tag 与 `manifest.json` 版本相同，Release 附带 `main.js`、`manifest.json` 和 `styles.css`。
 
-正式申请前，需要发布包含当前功能的稳定版本：tag 与 manifest 版本一致，GitHub Release 附带 `main.js`、`manifest.json`、`styles.css`。当前 `2.2.1` tag 是较早基线，不能代表 README 演示的全部功能。
-
-接着按官方的[插件提交流程](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin)向 `obsidianmd/obsidian-releases` 提交条目并等待审核。提交时重新核对当前 manifest 命名规则、最低支持版本和官方列表；社区收录需要维护者审核，不能通过添加 GitHub topics 自动完成。
+发布后，按[官方提交流程](https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin)登录 [Obsidian Community](https://community.obsidian.md)，关联 GitHub 账号并添加仓库。目录从默认分支读取插件 ID `beyond-code-tab` 及兼容性声明，通过审核后才可在 Obsidian 内搜索安装。
 
 ## 社区分享
 

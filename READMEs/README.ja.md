@@ -55,7 +55,7 @@ npm run build
 
 このコマンドはリポジトリ内の `dist/` にビルド結果を生成します。手動でインストールする場合は、次の手順を実行してください。
 
-1. インストール先の Vault に `.obsidian/plugins/obsidian-code-tab/` を作成します。
+1. インストール先の Vault に `.obsidian/plugins/beyond-code-tab/` を作成します。
 2. `dist/main.js`、`dist/manifest.json`、`dist/styles.css` をそのフォルダーへコピーします。
 3. Obsidian の「設定 → コミュニティプラグイン」で **Beyond-CodeTab** を有効にします。更新後は、プラグインを一度無効にしてから再度有効にするか、Obsidian を再起動してください。
 

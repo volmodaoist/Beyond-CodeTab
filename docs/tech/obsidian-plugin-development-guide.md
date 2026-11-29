@@ -23,7 +23,7 @@ npm ci
 make install vault="/绝对路径/测试笔记库"
 ```
 
-在测试库的第三方插件设置中启用 **Beyond-CodeTab**；已启用时，保存当前编辑，然后关闭再启用。Obsidian 加载的是 `.obsidian/plugins/obsidian-code-tab/` 下的 `main.js`、`manifest.json` 和 `styles.css`，不是 `src/`。`npm run dev` 只监听并更新 `dist/`，不会重新安装或加载插件。
+在测试库的第三方插件设置中启用 **Beyond-CodeTab**；已启用时，保存当前编辑，然后关闭再启用。Obsidian 加载的是 `.obsidian/plugins/beyond-code-tab/` 下的 `main.js`、`manifest.json` 和 `styles.css`，不是 `src/`。`npm run dev` 只监听并更新 `dist/`，不会重新安装或加载插件。
 
 ## 从块体到两页预览
 

@@ -53,7 +53,7 @@ await mkdir(output, {
 const host = await launchTestVault(markdown);
 const { page, directory, vault } = host;
 const pluginBuildSha256 = createHash("sha256")
-  .update(await readFile(join(vault, ".obsidian/plugins/obsidian-code-tab/main.js")))
+  .update(await readFile(join(vault, ".obsidian/plugins/beyond-code-tab/main.js")))
   .digest("hex");
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
@@ -78,7 +78,7 @@ async function reset() {
       type: "empty",
     });
     await app.vault.modify(app.vault.getFileByPath("Test.md"), markdown);
-    app.plugins.plugins["obsidian-code-tab"].activeTabs.clear();
+    app.plugins.plugins["beyond-code-tab"].activeTabs.clear();
     document.body.removeClass("theme-dark");
     document.body.addClass("theme-light");
     await app.workspace.getLeaf().setViewState({
