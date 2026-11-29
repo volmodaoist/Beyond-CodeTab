@@ -27,7 +27,7 @@ export function createTabView(options: CreateTabViewOptions): TabView {
   const tabId = "code-tab-tab-" + options.groupSuffix + "-" + options.index;
   const panelId = "code-tab-panel-" + options.groupSuffix + "-" + options.index;
 
-  const button = options.tabList.ownerDocument.createElement("button");
+  const button = options.tabList.ownerDocument.createDocumentFragment().createEl("button");
   button.className = "code-tab__tab";
   button.setAttribute("data-testid", "code-tab-tab");
   button.type = "button";
@@ -38,14 +38,13 @@ export function createTabView(options: CreateTabViewOptions): TabView {
   button.setAttribute("aria-controls", panelId);
   options.tabList.insertBefore(button, options.addButton);
 
-  const panel = options.panels.ownerDocument.createElement("div");
+  const panel = options.panels.createDiv();
   panel.className = "code-tab__panel markdown-rendered";
   panel.setAttribute("data-testid", "code-tab-panel");
   panel.id = panelId;
   panel.setAttribute("role", "tabpanel");
   panel.setAttribute("aria-labelledby", tabId);
   panel.hidden = true;
-  options.panels.appendChild(panel);
 
   const view: TabView = {
     button,

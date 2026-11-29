@@ -13,12 +13,12 @@ export function createCodeTabApi(
   const shared: SharedCompletion = {
     errorCodes: completion.errorCodes,
     languages: completion.languages,
-    complete: completion.complete,
-    registerWords: completion.registerWords,
-    registerRule: completion.registerRule,
-    list: completion.list,
-    getRevision: completion.getRevision,
-    subscribe: completion.subscribe,
+    complete: (context) => completion.complete(context),
+    registerWords: (list) => completion.registerWords(list),
+    registerRule: (rule) => completion.registerRule(rule),
+    list: () => completion.list(),
+    getRevision: () => completion.getRevision(),
+    subscribe: (listener) => completion.subscribe(listener),
   };
   const api: CodeTabApi = {
     errorCodes: Object.freeze(CodeTabErrorCode),

@@ -16,6 +16,8 @@ make check
 make install vault="/path/to/test-vault"
 ```
 
+Use Node.js 24 LTS (the same version line as CI). ESLint uses the official `eslint-plugin-obsidianmd` recommended configuration for plugin TypeScript, `manifest.json`, `package.json`, and `LICENSE`. Node tooling and test scripts keep their own JavaScript rules; Prettier handles formatting. CSS scanner advisories and checks on published release assets remain separate from ESLint.
+
 `pnpm lint` formats and checks first-party code; `pnpm lint:fix` applies fixes and `pnpm lint:check` checks without writing. The same scripts work with `npm run`.
 
 Use a test Vault for development. The installer preserves settings and backs up old plugin files. Disable and re-enable the plugin after copying a build.

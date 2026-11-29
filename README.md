@@ -71,7 +71,7 @@ tab: 说明
 
 ## 🎯 安装与更新
 
-从 [GitHub Releases](https://github.com/volmodaoist/Beyond-CodeTab/releases/latest) 下载 `main.js`、`manifest.json`、`styles.css` 即可手动安装，无需 Node.js。若要自行构建，请使用 Node.js 20 或更高版本，在仓库根目录执行：
+从 [GitHub Releases](https://github.com/volmodaoist/Beyond-CodeTab/releases/latest) 下载 `main.js`、`manifest.json`、`styles.css` 即可手动安装，无需 Node.js。若要自行构建，推荐使用 Node.js 24 LTS，在仓库根目录执行：
 
 ```bash
 npm ci

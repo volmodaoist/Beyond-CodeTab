@@ -25,7 +25,8 @@ function isTransientSaveError(error: unknown): boolean {
 }
 
 function wait(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => globalThis.setTimeout(resolve, milliseconds));
+  // 写回属于 Vault，不属于发起编辑的窗格；弹出窗口关闭后，主窗口仍能完成重试。
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
 function isMarkdownFile(file: TAbstractFile | null): file is TFile {

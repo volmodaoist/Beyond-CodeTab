@@ -8,7 +8,7 @@ export class RenderTypeInput extends Component {
 
   constructor(panel: HTMLElement, initialType: string, onChange: (renderType: string) => void) {
     super();
-    this.input = panel.ownerDocument.createElement("input");
+    this.input = panel.createEl("input");
     this.input.className = "code-tab__language-input";
     this.input.setAttribute("data-testid", "code-tab-language");
     this.input.type = "text";
@@ -17,7 +17,6 @@ export class RenderTypeInput extends Component {
     this.input.spellcheck = false;
     this.input.setAttribute("aria-label", "渲染类型");
     this.input.title = "渲染类型，如 markdown、python、mermaid；支持已安装插件的类型名";
-    panel.appendChild(this.input);
 
     this.registerDomEvent(this.input, "input", () => {
       const renderType = this.value;

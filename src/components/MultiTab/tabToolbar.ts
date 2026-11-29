@@ -20,24 +20,24 @@ export interface TabToolbar {
 
 /** 标签栏右侧的固定操作区，不参与标签拖拽或横向滚动。 */
 export function createTabToolbar(options: TabToolbarOptions): TabToolbar {
-  const element = options.header.ownerDocument.createElement("div");
+  const element = options.header.createDiv();
   element.className = "code-tab__tools";
   element.setAttribute("data-codeblock-interactive", "true");
-  options.header.appendChild(element);
+
   options.owner.registerDomEvent(element, "mousedown", (event) => {
     // 工具按钮不抢走正文焦点，避免原生 CodeMirror 在 mouseup 前重建整个块。
     event.preventDefault();
     event.stopPropagation();
   });
   const button = (name: string, icon: string, testId: string): HTMLButtonElement => {
-    const control = element.ownerDocument.createElement("button");
+    const control = element.createEl("button");
     control.className = "code-tab__tool";
     control.type = "button";
     control.title = name;
     control.setAttribute("aria-label", name);
     control.setAttribute("data-testid", testId);
     setIcon(control, icon);
-    element.appendChild(control);
+
     return control;
   };
   const copy = button("复制当前标签完整内容", "copy", "code-tab-copy");

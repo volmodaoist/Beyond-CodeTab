@@ -1,12 +1,36 @@
-import type * as Prism from "prismjs";
 import { loadPrism, MarkdownRenderer } from "obsidian";
 import type { App, Component } from "obsidian";
 import { normalizePreviewFenceLanguages } from "../CodeBlockEditor/previewLanguage";
 import { codeHighlighting, mixedCodeHighlighting } from "../CodeBlockEditor";
-import type { CodeHighlighting } from "../CodeBlockEditor";
+import type { CodeHighlighting, PrismTokenizer } from "../CodeBlockEditor";
 import type CodeTabPlugin from "../../main";
 import { TabContentKind, readTabContent } from "./tabContent";
 import { ExcalidrawFrameDeck } from "./excalidrawFrameDeck";
+
+function isPrismTokenizer(value: unknown): value is PrismTokenizer {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "languages" in value &&
+    typeof value.languages === "object" &&
+    value.languages !== null &&
+    "tokenize" in value &&
+    typeof value.tokenize === "function" &&
+    "hooks" in value &&
+    typeof value.hooks === "object" &&
+    value.hooks !== null &&
+    "run" in value.hooks &&
+    typeof value.hooks.run === "function"
+  );
+}
+
+async function loadHostPrism(): Promise<PrismTokenizer> {
+  const prism: unknown = await loadPrism();
+  if (!isPrismTokenizer(prism)) {
+    throw new Error("宿主未提供 Prism 分词接口");
+  }
+  return prism;
+}
 
 /** 所有预览统一使用宿主的公开渲染器，保留 Markdown、嵌入及第三方处理器的能力。 */
 export async function renderTabPreview(
@@ -56,7 +80,7 @@ export async function renderTabPreview(
     return null;
   }
   if (content.kind !== TabContentKind.Code) {
-    const prism: typeof Prism = await loadPrism();
+    const prism = await loadHostPrism();
     return mixedCodeHighlighting(prism);
   }
 
@@ -66,7 +90,7 @@ export async function renderTabPreview(
 
 /** 加载宿主 Prism，按渲染类型返回可安装的着色扩展。 */
 export async function loadCodeHighlighting(renderType: string): Promise<CodeHighlighting> {
-  const prism: typeof Prism = await loadPrism();
+  const prism = await loadHostPrism();
   const normalized = normalizePreviewFenceLanguages("```" + renderType).slice(3);
   return codeHighlighting(prism, normalized);
 }

@@ -51,19 +51,21 @@ export function applyTabOperations(
   }
   const tabs = current.map(copyTab);
   let activeIndex = tabs.length ? selected : -1;
-  for (const operation of operations) {
+  // Array.isArray 的类型谓词返回可变数组；外部输入仍按公开的只读判别联合逐项校验。
+  const batch: readonly CodeTabOperation[] = operations;
+  for (const operation of batch) {
     if (!operation || typeof operation !== "object") {
       throw new CodeTabError(CodeTabErrorCode.InvalidOperation, "无效的标签操作");
     }
     switch (operation.type) {
-      case TabOperationType.Insert: {
+      case `${TabOperationType.Insert}`: {
         checkIndex(operation.index, tabs.length, true);
         const tab = copyTab(operation.tab);
         tabs.splice(operation.index, 0, tab);
         activeIndex = activeIndex < 0 ? 0 : activeIndex + Number(operation.index <= activeIndex);
         break;
       }
-      case TabOperationType.Replace: {
+      case `${TabOperationType.Replace}`: {
         checkIndex(operation.index, tabs.length);
         const replacement = copyTab(operation.tab);
         const tab: CodeTabData = {
@@ -74,14 +76,14 @@ export function applyTabOperations(
         tabs[operation.index] = copyTab(tab);
         break;
       }
-      case TabOperationType.Remove: {
+      case `${TabOperationType.Remove}`: {
         checkIndex(operation.index, tabs.length);
         tabs.splice(operation.index, 1);
         activeIndex -= Number(operation.index < activeIndex);
         activeIndex = Math.min(activeIndex, tabs.length - 1);
         break;
       }
-      case TabOperationType.Move: {
+      case `${TabOperationType.Move}`: {
         checkIndex(operation.fromIndex, tabs.length);
         checkIndex(operation.toIndex, tabs.length);
         const moved = tabs.splice(operation.fromIndex, 1)[0];

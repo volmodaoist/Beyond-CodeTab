@@ -24,7 +24,7 @@ class ApiRenderChild extends MarkdownRenderChild {
 }
 
 interface MountedGroup {
-  dispose(): void;
+  readonly dispose: () => void;
 }
 
 /** 插件内部的挂载入口：公开 API 服务外部容器，renderMarkdown 服务笔记代码块。 */
@@ -151,15 +151,15 @@ export function createPluginApi(
         throw new CodeTabError(CodeTabErrorCode.Disposed, "初始化期间标签组已释放");
       }
       const handle: CodeTabHandle = {
-        update: controller.update,
-        getSnapshot: controller.getSnapshot,
-        apply: controller.apply,
-        selectTab: controller.selectTab,
-        focus: controller.focus,
-        startEditing: controller.startEditing,
-        commit: controller.commit,
-        cancel: controller.cancel,
-        subscribe: controller.subscribe,
+        update: controller.update.bind(controller),
+        getSnapshot: controller.getSnapshot.bind(controller),
+        apply: controller.apply.bind(controller),
+        selectTab: controller.selectTab.bind(controller),
+        focus: controller.focus.bind(controller),
+        startEditing: controller.startEditing.bind(controller),
+        commit: controller.commit.bind(controller),
+        cancel: controller.cancel.bind(controller),
+        subscribe: controller.subscribe.bind(controller),
         dispose: session.dispose,
       };
       return Object.freeze(handle);

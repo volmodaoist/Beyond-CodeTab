@@ -46,7 +46,7 @@ Each tab supports:
 
 ## 🎯 Installation and updates
 
-Building requires Node.js 20 or later. Run these commands from the repository root:
+Use Node.js 24 LTS for development. Run these commands from the repository root:
 
 ```bash
 npm ci

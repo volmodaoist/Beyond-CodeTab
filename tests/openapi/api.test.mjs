@@ -54,7 +54,10 @@ test("结构化输入不能被重新解释为额外标签或标题 ID", () => {
 test("共享补全只公开查询、订阅、注册及注册者自己的清理函数", () => {
   const removed = [];
   const engine = {
-    registerWords: (list) => () => removed.push(list.id),
+    removed,
+    registerWords(list) {
+      return () => this.removed.push(list.id);
+    },
     dispose() {},
     configure() {},
     unregister() {},
@@ -62,7 +65,8 @@ test("共享补全只公开查询、订阅、注册及注册者自己的清理�
     replaceRule() {},
   };
   const { completion } = createCodeTabApi(async () => {}, engine);
-  const cleanup = completion.registerWords({
+  const { registerWords } = completion;
+  const cleanup = registerWords({
     id: "test:words",
     words: ["sample"],
     languages: ["js"],

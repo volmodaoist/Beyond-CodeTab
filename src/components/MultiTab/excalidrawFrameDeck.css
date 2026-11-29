@@ -1,16 +1,16 @@
 /* 普通画板与 Frame Deck 使用同一宽度口径；选择器只作用于 Code Tab 内的 Excalidraw。 */
-.code-tab__panel .internal-embed:has(.excalidraw-svg, .excalidraw-embedded-img),
-.code-tab__panel .excalidraw-svg,
-.code-tab__panel .excalidraw-embedded-img {
+.code-tab .code-tab__panel .internal-embed:has(.excalidraw-svg, .excalidraw-embedded-img),
+.code-tab .code-tab__panel .excalidraw-svg,
+.code-tab .code-tab__panel .excalidraw-embedded-img {
   display: block;
   box-sizing: border-box;
-  width: 100% !important;
-  max-width: 100% !important;
+  width: 100%;
+  max-width: 100%;
 }
 
-.code-tab__panel img.excalidraw-embedded-img,
-.code-tab__panel svg.excalidraw-svg {
-  height: auto !important;
+.code-tab .code-tab__panel img.excalidraw-embedded-img,
+.code-tab .code-tab__panel svg.excalidraw-svg {
+  height: auto;
 }
 
 /* 控制器属于 Code Tab，不插入 Excalidraw 内部 DOM；右侧为画板自身按钮留位。 */
@@ -39,7 +39,7 @@
   display: none;
 }
 
-.code-tab__frame-button {
+.code-tab .code-tab__frame-button {
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -49,31 +49,31 @@
   height: 1.45rem;
   margin: 0;
   padding: 0.2rem;
-  border: 0 !important;
+  border: 0;
   border-radius: 3px;
-  background: transparent !important;
+  background: transparent;
   color: var(--text-muted);
-  box-shadow: none !important;
+  box-shadow: none;
   cursor: pointer;
 }
 
-.code-tab__frame-button:hover:not(:disabled) {
-  background: var(--background-modifier-hover) !important;
+.code-tab .code-tab__frame-button:hover:not(:disabled) {
+  background: var(--background-modifier-hover);
   color: var(--text-normal);
 }
 
-.code-tab__frame-button:focus-visible {
+.code-tab .code-tab__frame-button:focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
   outline-offset: -1px;
 }
 
-.code-tab__frame-button:disabled {
+.code-tab .code-tab__frame-button:disabled {
   color: var(--text-faint);
   cursor: default;
   opacity: 0.6;
 }
 
-.code-tab__frame-button .svg-icon {
+.code-tab .code-tab__frame-button .svg-icon {
   width: 0.95rem;
   height: 0.95rem;
 }

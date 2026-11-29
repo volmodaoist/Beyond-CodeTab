@@ -26,8 +26,13 @@ export function commentIndentKeymap(tokens: StateField<DecorationSet>): Extensio
         mark.value && mark.from <= line.to;
         mark.next()
       ) {
+        const spec: unknown = mark.value.spec;
         if (
-          !mark.value.spec.class.split(" ").includes("comment") ||
+          !spec ||
+          typeof spec !== "object" ||
+          !("class" in spec) ||
+          typeof spec.class !== "string" ||
+          !spec.class.split(" ").includes("comment") ||
           mark.from < line.from ||
           mark.to > line.to ||
           main.to > mark.to

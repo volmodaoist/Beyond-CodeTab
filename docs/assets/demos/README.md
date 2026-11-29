@@ -15,7 +15,7 @@
 
 ## 重新录制
 
-需要 Node.js 20+、已加入 `PATH` 的 FFmpeg，以及已安装的桌面 Obsidian。现有启动脚本默认使用 macOS 路径，键盘操作使用 macOS 的 Cmd 快捷键。
+开发环境推荐 Node.js 24 LTS；录制需要已加入 `PATH` 的 FFmpeg，以及已安装的桌面 Obsidian。现有启动脚本默认使用 macOS 路径，键盘操作使用 macOS 的 Cmd 快捷键。
 
 ```bash
 npm ci

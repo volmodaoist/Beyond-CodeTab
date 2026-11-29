@@ -10,7 +10,7 @@
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--code-tab-radius);
   background: var(--background-primary);
-  box-shadow: none !important;
+  box-shadow: none;
 }
 
 .code-tab__list {
@@ -32,8 +32,8 @@
   display: none;
 }
 
-.code-tab__tab,
-.code-tab__add {
+.code-tab .code-tab__tab,
+.code-tab .code-tab__add {
   appearance: none;
   /* 两种按钮共享同一个行高与居中方式，不继承宿主按钮的固定高度。
        留白由标签栏的 min-height 提供，避免上下 padding 把文字或图标挤偏。 */
@@ -46,11 +46,11 @@
   min-width: 4.25rem;
   margin: 0;
   padding: 0 0.85rem;
-  border: 0 !important;
+  border: 0;
   border-radius: 0;
-  box-shadow: none !important;
-  background: transparent !important;
-  transform: none !important;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
   color: var(--text-muted);
   font: inherit;
   font-size: var(--font-ui-medium);
@@ -63,13 +63,13 @@
     background-color 120ms ease;
 }
 
-.code-tab__tab.is-dragging {
+.code-tab .code-tab__tab.is-dragging {
   opacity: 0.45;
   cursor: grabbing;
 }
 
-.code-tab__tab.is-drop-before::before,
-.code-tab__tab.is-drop-after::before {
+.code-tab .code-tab__tab.is-drop-before::before,
+.code-tab .code-tab__tab.is-drop-after::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -80,32 +80,32 @@
   background: var(--code-tab-accent);
 }
 
-.code-tab__tab.is-drop-before::before {
+.code-tab .code-tab__tab.is-drop-before::before {
   inset-inline-start: -0.125rem;
 }
 
-.code-tab__tab.is-drop-after::before {
+.code-tab .code-tab__tab.is-drop-after::before {
   inset-inline-end: -0.125rem;
 }
 
-.code-tab__tab:hover,
-.code-tab__add:hover {
-  border: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  transform: none !important;
+.code-tab .code-tab__tab:hover,
+.code-tab .code-tab__add:hover {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
   color: var(--text-normal);
 }
 
-.code-tab__tab.is-active {
-  border: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  transform: none !important;
+.code-tab .code-tab__tab.is-active {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
   color: var(--code-tab-accent);
 }
 
-.code-tab__tab.is-active::after {
+.code-tab .code-tab__tab.is-active::after {
   content: "";
   position: absolute;
   inset-inline: 0.45rem;
@@ -115,35 +115,35 @@
   background: var(--code-tab-accent);
 }
 
-.code-tab__tab:focus-visible,
-.code-tab__add:focus-visible {
+.code-tab .code-tab__tab:focus-visible,
+.code-tab .code-tab__add:focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
   outline-offset: -4px;
-  box-shadow: none !important;
+  box-shadow: none;
 }
 
-.code-tab__tab:active,
-.code-tab__add:active {
-  border: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  transform: none !important;
+.code-tab .code-tab__tab:active,
+.code-tab .code-tab__add:active {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
 }
 
-.code-tab__add {
+.code-tab .code-tab__add {
   min-width: 2.25rem;
   padding-inline: 0.6rem;
   cursor: pointer;
 }
 
-.code-tab__add .svg-icon {
+.code-tab .code-tab__add .svg-icon {
   display: block;
   flex-shrink: 0;
   width: 1em;
   height: 1em;
 }
 
-.code-tab__add:disabled {
+.code-tab .code-tab__add:disabled {
   cursor: wait;
   opacity: 0.5;
 }
@@ -221,33 +221,33 @@
 }
 
 .code-tab__panel[hidden] {
-  display: none !important;
+  display: none;
 }
 
-.code-tab__panel > :first-child {
-  margin-top: 0 !important;
+.code-tab__panel.markdown-rendered > :first-child {
+  margin-top: 0;
 }
 
-.code-tab__panel > :last-child {
-  margin-bottom: 0 !important;
+.code-tab__panel.markdown-rendered > :last-child {
+  margin-bottom: 0;
 }
 
 /* 顶层列表使用一格悬挂缩进：圆点与普通段落起点对齐，正文从圆点右侧开始。
    Obsidian 默认把缩进放在 li 的 margin 上，不同主题会将这一格放大到接近两格。 */
-.code-tab__panel > ul {
-  padding-inline-start: 1em !important;
+.code-tab__panel.markdown-rendered > ul {
+  padding-inline-start: 1em;
 }
 
-.code-tab__panel > ul > li {
-  margin-inline-start: 0 !important;
+.code-tab__panel.markdown-rendered > ul > li {
+  margin-inline-start: 0;
 }
 
-.code-tab__panel > p:has(+ ul) {
-  margin-block-end: 0 !important;
+.code-tab__panel.markdown-rendered > p:has(+ ul) {
+  margin-block-end: 0;
 }
 
-.code-tab__panel > p + ul {
-  margin-block-start: 0 !important;
+.code-tab__panel.markdown-rendered > p + ul {
+  margin-block-start: 0;
 }
 
 .code-tab__empty {
@@ -291,7 +291,7 @@
   padding-inline: 0.3rem;
 }
 
-.code-tab__tool {
+.code-tab .code-tab__tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -300,25 +300,25 @@
   min-width: 0;
   padding: 0;
   margin: 0;
-  border: 0 !important;
+  border: 0;
   border-radius: 4px;
-  box-shadow: none !important;
+  box-shadow: none;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
 }
 
-.code-tab__tool:hover {
+.code-tab .code-tab__tool:hover {
   color: var(--text-normal);
   background: var(--background-modifier-hover);
 }
 
-.code-tab__tool:focus-visible {
+.code-tab .code-tab__tool:focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
   outline-offset: -2px;
 }
 
-.code-tab__tool .svg-icon {
+.code-tab .code-tab__tool .svg-icon {
   width: 1rem;
   height: 1rem;
 }
@@ -328,7 +328,7 @@
   display: none;
 }
 
-.code-tab__tool[hidden] {
+.code-tab .code-tab__tool[hidden] {
   display: none;
 }
 

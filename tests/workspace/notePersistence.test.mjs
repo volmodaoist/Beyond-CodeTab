@@ -9,6 +9,10 @@ const compiled = await build({
       'export { createTabFence, findTabBlock } from "./workspace/tabBlocks"; export { updateMarkdownSource } from "./workspace/notePersistence";',
     resolveDir: fileURLToPath(new URL("../../src/", import.meta.url)),
   },
+  // Node 没有 Obsidian 主窗口；仅在这个测试 bundle 内提供同一计时器接口。
+  banner: {
+    js: "const window = { setTimeout };",
+  },
   bundle: true,
   platform: "node",
   format: "esm",

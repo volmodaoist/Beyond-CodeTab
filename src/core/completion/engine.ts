@@ -36,7 +36,7 @@ function wordsOf(words: readonly CompletionWord[]): readonly CompletionWordEntry
     invalid("words 必须是数组");
   }
   return Object.freeze(
-    words.map((word) => {
+    words.map((word: CompletionWord) => {
       const item = wordEntry(word);
       if (
         !item ||
@@ -322,8 +322,8 @@ export function createCompletionEngine(): CompletionEngine {
         !Number.isInteger(input.offset) ||
         input.offset < 0 ||
         input.offset > input.text.length ||
-        (input.trigger !== CompletionTrigger.Automatic &&
-          input.trigger !== CompletionTrigger.Explicit)
+        (input.trigger !== `${CompletionTrigger.Automatic}` &&
+          input.trigger !== `${CompletionTrigger.Explicit}`)
       ) {
         throw new CompletionError(CompletionErrorCode.InvalidContext, "无效的补全正文或光标位置");
       }
@@ -373,7 +373,7 @@ export function createCompletionEngine(): CompletionEngine {
             if (entry.complete) {
               return await entry.complete(context);
             }
-            if (!word && context.trigger !== CompletionTrigger.Explicit) {
+            if (!word && context.trigger !== `${CompletionTrigger.Explicit}`) {
               return [];
             }
             return (entry.words ?? []).flatMap((value) => {
@@ -407,7 +407,8 @@ export function createCompletionEngine(): CompletionEngine {
         if (!Array.isArray(group)) {
           continue;
         }
-        for (const item of group) {
+        const candidates: readonly CompletionItem[] = group;
+        for (const item of candidates) {
           if (
             !item ||
             typeof item.label !== "string" ||

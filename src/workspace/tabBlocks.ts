@@ -23,8 +23,9 @@ export interface TabBlock {
 /** 定位与引用共用同一组原文坐标。示例围栏里的 tab 声明不是笔记块。 */
 export function* scanTabBlocks(text: string): Generator<TabBlock> {
   for (const fence of scanFences(text)) {
-    const kind = fence.info.trimEnd();
-    if (kind !== TabFenceKind.Tabs && kind !== TabFenceKind.Columns) {
+    const info = fence.info.trimEnd();
+    const kind = Object.values(TabFenceKind).find((value) => `${value}` === info);
+    if (!kind) {
       continue;
     }
     const reference = text.slice(fence.end).match(/^\r?\n\^([a-zA-Z0-9-]+)[ \t]*(?=\r?\n|$)/);

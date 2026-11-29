@@ -102,7 +102,6 @@ export function renderTabGroup(
   );
   const visibleTabs = () => session.tabs.slice(0, visibleTabCount(kind, session.tabs.length));
   const atCapacity = () => columns && session.tabs.length >= 2;
-  const initialPreviews: Promise<void>[] = [];
   let initializing = true;
 
   element.empty();
@@ -112,22 +111,20 @@ export function renderTabGroup(
   // 测试标识描述组件用途；同页多个标签组由父容器限定范围，不占用全局 DOM id。
   element.setAttribute("data-testid", "code-tab-group");
 
-  const empty = element.ownerDocument.createElement("div");
+  const empty = element.createDiv();
   empty.className = "code-tab__empty";
   empty.textContent = "未找到标签。请使用 tab: 标题 声明标签。";
-  element.appendChild(empty);
 
   const groupSuffix = safeId(group.id);
-  const header = element.ownerDocument.createElement("div");
+  const header = element.createDiv();
   header.className = "code-tab__header";
-  element.appendChild(header);
-  const tabList = element.ownerDocument.createElement("div");
+
+  const tabList = header.createDiv();
   tabList.className = "code-tab__list";
   tabList.setAttribute("data-testid", "code-tab-list");
   tabList.setAttribute("role", columns ? "group" : "tablist");
-  header.appendChild(tabList);
 
-  const addButton = element.ownerDocument.createElement("button");
+  const addButton = element.ownerDocument.createDocumentFragment().createEl("button");
   addButton.className = "code-tab__add";
   addButton.type = "button";
   addButton.setAttribute("data-testid", "code-tab-add");
@@ -139,9 +136,8 @@ export function renderTabGroup(
     tabList.appendChild(addButton);
   }
 
-  const panels = element.ownerDocument.createElement("div");
+  const panels = element.createDiv();
   panels.className = "code-tab__panels";
-  element.appendChild(panels);
 
   const views: TabView[] = [];
   // 只在当前笔记打开期间记住选中的标签，不向 Markdown 写入额外状态。
@@ -524,7 +520,7 @@ export function renderTabGroup(
         const removed = views.splice(index, 1)[0];
         removeTabView(component, removed);
         if (columns && views.length < visibleTabCount(kind, session.tabs.length)) {
-          createTabElements(session.tabs[views.length], views.length);
+          previewCommittedTab(session.tabs[views.length], views.length);
         }
         addButton.hidden = atCapacity();
       } else {
@@ -707,13 +703,6 @@ export function renderTabGroup(
       button.setAttribute("data-codeblock-interactive", "true");
     }
     const rendered = renderPanel(index);
-    if (initializing) {
-      initialPreviews.push(rendered);
-    } else {
-      void rendered.catch((error: unknown) =>
-        console.error("Beyond-CodeTab: preview failed", error),
-      );
-    }
     tabComponent.registerDomEvent(panel, "mousedown", (event) => {
       const target = event.target as Element | null;
       if (!readOnly && editingIndex < 0 && target && previewTargetStartsEditing(target)) {
@@ -742,6 +731,13 @@ export function renderTabGroup(
     });
     return rendered;
   };
+
+  // 增删已经写回；后台预览失败不能被当作提交失败，也不能阻塞焦点切换。
+  function previewCommittedTab(tab: TabData, index: number): void {
+    void createTabElements(tab, index).catch((error: unknown) => {
+      console.error("Beyond-CodeTab: preview failed", error);
+    });
+  }
 
   component.registerDomEvent(addButton, "click", async () => {
     if (disposed || readOnly || updating || changingTabs || atCapacity()) {
@@ -775,7 +771,7 @@ export function renderTabGroup(
       await session.commit(change);
       syncEmptyState();
       if (element.isConnected) {
-        createTabElements(tab, index);
+        previewCommittedTab(tab, index);
         activate(index, true);
         const scrollOptions: ScrollIntoViewOptions = {
           block: "nearest",
@@ -972,7 +968,7 @@ export function renderTabGroup(
     element.removeAttribute("data-testid");
   }
 
-  visibleTabs().forEach(createTabElements);
+  const initialPreviews = visibleTabs().map(createTabElements);
   syncEmptyState();
 
   // 初始化只显示当前可用的标签，不覆盖已经记录的选择。保存后紧接新增时，
@@ -1086,18 +1082,18 @@ export function renderTabGroup(
     },
     focus: (target = TabFocusTarget.Tab) => {
       assertAlive();
-      if (target === TabFocusTarget.Editor) {
+      if (target === `${TabFocusTarget.Editor}`) {
         if (!editorSession) {
           throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "没有活动编辑器");
         }
         editorSession.focus();
-      } else if (target === TabFocusTarget.Content) {
+      } else if (target === `${TabFocusTarget.Content}`) {
         const panel = views[session.activeIndex]?.panel;
         if (panel) {
           panel.tabIndex = -1;
           panel.focus();
         }
-      } else if (target === TabFocusTarget.Tab) {
+      } else if (target === `${TabFocusTarget.Tab}`) {
         views[session.activeIndex]?.button.focus();
       } else {
         throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "无效的焦点目标");

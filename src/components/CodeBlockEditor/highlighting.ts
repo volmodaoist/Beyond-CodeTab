@@ -14,6 +14,9 @@ export interface CodeHighlighting {
   extension: Extension;
 }
 
+/** 只依赖宿主 Prism 的词法表、分词和钩子，不打包第二份 Prism。 */
+export type PrismTokenizer = Pick<typeof Prism, "languages" | "tokenize" | "hooks">;
+
 interface TokenizationEnvironment extends Prism.Environment {
   code: string;
   grammar: Prism.Grammar;
@@ -26,7 +29,7 @@ interface TokenizationEnvironment extends Prism.Environment {
  * 这里只添加 mark，不替换文字或 DOM 输入层；光标、输入法和撤销仍由 CodeMirror 管理。
  * Prism 由调用方通过 Obsidian 的 loadPrism 获取，插件不会再打包一套语法定义。
  */
-export function codeHighlighting(prism: typeof Prism, language: string): CodeHighlighting {
+export function codeHighlighting(prism: PrismTokenizer, language: string): CodeHighlighting {
   const highlight = (source: string): DecorationSet => {
     const body = findCodeBlockBody(source);
     if (!body) {
@@ -66,7 +69,7 @@ export function codeHighlighting(prism: typeof Prism, language: string): CodeHig
 }
 
 /** 混合 Markdown 中的每个围栏独立按其语言使用 Prism 着色，正文仍由宿主渲染。 */
-export function mixedCodeHighlighting(prism: typeof Prism): CodeHighlighting {
+export function mixedCodeHighlighting(prism: PrismTokenizer): CodeHighlighting {
   const highlight = (source: string): DecorationSet => {
     const ranges: Range<Decoration>[] = [];
     for (const code of findFencedCodeRanges(source)) {
@@ -95,7 +98,7 @@ export function mixedCodeHighlighting(prism: typeof Prism): CodeHighlighting {
 }
 
 function appendPrismRanges(
-  prism: typeof Prism,
+  prism: PrismTokenizer,
   source: string,
   code: CodeRange,
   ranges: Range<Decoration>[],

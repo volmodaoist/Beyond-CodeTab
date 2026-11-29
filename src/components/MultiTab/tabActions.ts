@@ -65,7 +65,7 @@ export function attachTabActions(options: TabActionsOptions): void {
     const session = component.addChild(new Component());
     renameSession = session;
     options.onInteractionChange?.(true);
-    const input = button.ownerDocument.createElement("input");
+    const input = button.ownerDocument.createDocumentFragment().createEl("input");
     input.type = "text";
     input.className = "code-tab__rename-input";
     input.setAttribute("data-testid", "code-tab-rename");
@@ -167,21 +167,21 @@ class DeleteTabModal extends Modal {
     this.onInteractionChange?.(true);
     this.setTitle("删除标签");
     this.containerEl.setAttribute("data-testid", "code-tab-delete-dialog");
-    const description = this.contentEl.ownerDocument.createElement("p");
+    const description = this.contentEl.createEl("p");
     description.textContent = `确认删除“${this.title}”及其全部内容？`;
     if (this.lastTab) {
       description.textContent += "这是最后一个标签，删除后整个标签组件也会移除。";
     }
-    this.contentEl.appendChild(description);
-    const buttons = this.contentEl.ownerDocument.createElement("div");
+
+    const buttons = this.contentEl.createDiv();
     buttons.className = "code-tab__dialog-actions";
-    this.contentEl.appendChild(buttons);
-    const cancel = buttons.ownerDocument.createElement("button");
+
+    const cancel = buttons.createEl("button");
     cancel.textContent = "取消";
     cancel.setAttribute("data-testid", "code-tab-delete-cancel");
     cancel.onclick = () => this.close();
-    buttons.appendChild(cancel);
-    const confirm = buttons.ownerDocument.createElement("button");
+
+    const confirm = buttons.createEl("button");
     confirm.textContent = "删除";
     confirm.className = "mod-warning";
     confirm.setAttribute("data-testid", "code-tab-delete-confirm");
@@ -204,7 +204,7 @@ class DeleteTabModal extends Modal {
         cancel.disabled = false;
       }
     };
-    buttons.appendChild(confirm);
+
     cancel.focus();
   }
 

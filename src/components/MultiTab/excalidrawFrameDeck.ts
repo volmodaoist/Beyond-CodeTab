@@ -127,40 +127,34 @@ export class ExcalidrawFrameDeck extends Component {
   }
 
   private createElements(): FrameDeckElements {
-    const root = document.createElement("div");
+    const root = this.options.panel.createDiv();
     root.className = "code-tab__frame-deck";
     root.setAttribute("data-testid", "code-tab-frame-deck");
 
-    const controls = document.createElement("div");
+    const controls = root.createDiv();
     controls.className = "code-tab__frame-controls";
     controls.setAttribute("aria-label", "Excalidraw 画板翻页");
-    root.appendChild(controls);
 
-    const previousButton = document.createElement("button");
+    const previousButton = controls.createEl("button");
     previousButton.className = "code-tab__frame-button";
     previousButton.type = "button";
     previousButton.title = "上一页";
     previousButton.setAttribute("aria-label", "上一页");
     setIcon(previousButton, "chevron-left");
-    controls.appendChild(previousButton);
 
-    const counter = document.createElement("span");
+    const counter = controls.createSpan();
     counter.className = "code-tab__frame-counter";
     counter.setAttribute("aria-live", "polite");
-    controls.appendChild(counter);
 
-    const nextButton = document.createElement("button");
+    const nextButton = controls.createEl("button");
     nextButton.className = "code-tab__frame-button";
     nextButton.type = "button";
     nextButton.title = "下一页";
     nextButton.setAttribute("aria-label", "下一页");
     setIcon(nextButton, "chevron-right");
-    controls.appendChild(nextButton);
 
-    const viewport = document.createElement("div");
+    const viewport = root.createDiv();
     viewport.className = "code-tab__frame-viewport";
-    root.appendChild(viewport);
-    this.options.panel.appendChild(root);
 
     this.registerDomEvent(previousButton, "click", (event) => {
       event.preventDefault();
@@ -184,16 +178,16 @@ export class ExcalidrawFrameDeck extends Component {
   }
 
   private async renderPage(source: string, initialClass?: string): Promise<RenderedPage> {
-    const element = document.createElement("div");
+    if (!this.elements) {
+      throw new Error("Excalidraw Frame Deck has not been initialized");
+    }
+    const element = this.elements.viewport.createDiv();
     element.className = "code-tab__frame-page";
     if (initialClass) {
       element.classList.add(initialClass);
     }
     element.setAttribute("data-testid", "code-tab-frame-page");
-    if (!this.elements) {
-      throw new Error("Excalidraw Frame Deck has not been initialized");
-    }
-    this.elements.viewport.appendChild(element);
+
     // 每页使用独立子 Component；翻页完成后释放旧页时，第三方渲染器注册的资源也一并清理。
     const component = this.addChild(new Component());
     try {

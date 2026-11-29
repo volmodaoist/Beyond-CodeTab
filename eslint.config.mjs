@@ -1,14 +1,19 @@
 import js from "@eslint/js";
 import globals from "globals";
-import tseslint from "typescript-eslint";
+import obsidianmd from "eslint-plugin-obsidianmd";
+import { defineConfig } from "eslint/config";
 
-export default [
+export default defineConfig([
   {
     ignores: ["dist/**", "node_modules/**"],
   },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
   {
+    files: ["src/**/*.ts", "manifest.json", "package.json", "LICENSE"],
+    extends: [obsidianmd.configs.recommended],
+  },
+  {
+    files: ["**/*.mjs"],
+    extends: [js.configs.recommended],
     languageOptions: {
       globals: {
         ...globals.node,
@@ -16,6 +21,9 @@ export default [
         app: "readonly",
       },
     },
+  },
+  {
+    files: ["**/*.{ts,mjs}"],
     rules: {
       // 即使分支只有 return，也写完整的大括号和多行语句。
       "one-var": ["error", "never"],
@@ -48,6 +56,17 @@ export default [
         },
       ],
       "object-property-newline": "error",
+    },
+  },
+  {
+    files: ["src/**/*.ts"],
+    languageOptions: {
+      parserOptions: {
+        project: "./tsconfig.json",
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
       "@typescript-eslint/no-unused-vars": [
         "error",
         {
@@ -56,11 +75,4 @@ export default [
       ],
     },
   },
-  {
-    files: ["tests/obsidian/host.mjs"],
-    // Electron 页面通过宿主提供的 require 取得窗口，不能使用静态 ESM 导入。
-    rules: {
-      "@typescript-eslint/no-require-imports": "off",
-    },
-  },
-];
+]);

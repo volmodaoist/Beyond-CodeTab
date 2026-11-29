@@ -9,7 +9,7 @@
   min-height: var(--code-tab-restore-height);
 }
 
-.code-tab__native-editor {
+.code-tab .code-tab__native-editor {
   --code-tab-editor-background: transparent;
   box-sizing: border-box;
   width: 100%;
@@ -21,100 +21,103 @@
 }
 
 /* 只清理当前 embed 的外壳；正文里的笔记、画布和表格单元格保留自己的布局。 */
-.code-tab__native-editor.markdown-embed {
-  border: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
+.code-tab .code-tab__native-editor.markdown-embed {
+  border: 0;
+  margin: 0;
+  padding: 0;
   background: var(--code-tab-editor-background);
 }
 
-.code-tab__native-editor > .markdown-embed-content,
-.code-tab__native-editor > .markdown-embed-content > .markdown-source-view,
-.code-tab__native-editor .code-tab__cm-root,
-.code-tab__native-editor .code-tab__cm-scroller {
+.code-tab .code-tab__native-editor > .markdown-embed-content,
+.code-tab .code-tab__native-editor > .markdown-embed-content > .markdown-source-view,
+.code-tab .code-tab__native-editor .code-tab__cm-root,
+.code-tab .code-tab__native-editor .code-tab__cm-scroller {
   box-sizing: border-box;
   width: 100%;
-  height: auto !important;
-  max-height: none !important;
+  height: auto;
+  max-height: none;
   min-width: 0;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.code-tab__native-editor .code-tab__cm-scroller {
+.code-tab .code-tab__native-editor .code-tab__cm-scroller {
   /* 由笔记整页滚动；正文增加行时编辑器自然增高。 */
-  overflow: visible !important;
-  scrollbar-gutter: auto !important;
+  overflow: visible;
+  scrollbar-gutter: auto;
 }
 
-.code-tab__native-editor > .markdown-embed-title,
-.code-tab__native-editor > .markdown-embed-link,
-.code-tab__native-editor .code-tab__cm-sizer > .inline-title,
-.code-tab__native-editor .code-tab__cm-sizer > .metadata-container {
-  display: none !important;
+.code-tab .code-tab__native-editor > .markdown-embed-title,
+.code-tab .code-tab__native-editor > .markdown-embed-link,
+.code-tab .code-tab__native-editor .code-tab__cm-sizer > .inline-title,
+.code-tab .code-tab__native-editor .code-tab__cm-sizer > .metadata-container {
+  display: none;
 }
 
-.code-tab__native-editor .code-tab__cm-sizer {
+.code-tab .code-tab__native-editor .code-tab__cm-sizer {
   /* 原生整页编辑器带内联留白，只对已标记的外层 sizer 清零。 */
-  min-height: 0 !important;
-  width: 100% !important;
-  max-width: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 
-.code-tab__native-editor .code-tab__cm-container {
-  padding: 0 !important;
+.code-tab .code-tab__native-editor .code-tab__cm-container {
+  padding: 0;
 }
 
-.code-tab__native-editor .code-tab__cm-content {
-  min-height: 0 !important;
-  max-width: none !important;
-  padding: 0 !important;
+.code-tab .code-tab__native-editor .code-tab__cm-content {
+  min-height: 0;
+  max-width: none;
+  padding: 0;
   font: inherit;
   caret-color: var(--text-accent);
 }
 
-.code-tab__native-editor .code-tab__cm-content > .cm-line:not(.HyperMD-list-line) {
+.code-tab .code-tab__native-editor .code-tab__cm-content > .cm-line:not(.HyperMD-list-line) {
   /* 行内代码块原有的左缩进与 cm-content 的 padding 重复，只保留一层。 */
-  padding-inline: 0 !important;
-  max-width: none !important;
+  padding-inline: 0;
+  max-width: none;
 }
 
-.code-tab__native-editor .code-tab__cm-content > .cm-line.HyperMD-list-line {
+.code-tab .code-tab__native-editor .code-tab__cm-content > .cm-line.HyperMD-list-line {
   /* 宿主用正 padding 配合负 text-indent 形成悬挂圆点；不能像普通行一样清零，
      否则圆点会越过正文起点。这里只解除 Code Tab 的覆盖，列表层级仍由 Obsidian 管理。 */
-  max-width: none !important;
+  max-width: none;
 }
 
-.code-tab__native-editor .code-tab__cm-scroller > .cm-gutters {
-  display: none !important;
+.code-tab .code-tab__native-editor .code-tab__cm-scroller > .cm-gutters {
+  display: none;
 }
 
-.code-tab__native-editor .code-tab__cm-root.cm-focused {
-  outline: none !important;
+.code-tab .code-tab__native-editor .code-tab__cm-root.cm-focused {
+  outline: none;
 }
 
 /* 表格的拖拽控件使用面板原有的留白，避免 widget 再添加一圈 16px 的空间。 */
-.code-tab__native-editor.is-markdown-content .code-tab__cm-content > .cm-table-widget {
+.code-tab .code-tab__native-editor.is-markdown-content .code-tab__cm-content > .cm-table-widget {
   /* 用负 margin 抵消控件留白，表格正文仍与预览对齐；保留窄窗口下的横向滚动。 */
-  margin: -16px !important;
-  padding: 16px !important;
+  /* 宿主对 widget 的 margin 强制清零；只覆盖纵向外边距，仍给拖拽柄保留命中区域。 */
+  margin-block: calc(-1 * var(--table-drag-handle-size, 16px)) !important;
+  padding: var(--table-drag-handle-size, 16px);
 }
 
 /* 宿主在表格前后放置空光标行。正文没有对应空行时，它们只是定位占位，不应撑高表格。
    这里依据文档边界，而非 cm-focused：初始化会先聚焦外层编辑器、再聚焦单元格，
    按焦点切换高度会闪出两条 24px 空行。键盘离开表格后插入的真实空行仍保留行盒。 */
-.code-tab__native-editor.is-markdown-content
+.code-tab
+  .code-tab__native-editor.is-markdown-content
   .code-tab__cm-root[data-leading-blank-line="false"]
   .code-tab__cm-content
   > .cm-line:first-child:has(> br:only-child):has(+ .cm-table-widget),
-.code-tab__native-editor.is-markdown-content
+.code-tab
+  .code-tab__native-editor.is-markdown-content
   .code-tab__cm-root[data-trailing-blank-line="false"]
   .code-tab__cm-content
   > .cm-table-widget

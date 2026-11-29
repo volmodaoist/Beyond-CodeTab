@@ -23,6 +23,10 @@ import type { TabContent } from "./tabContent";
 import { loadCodeHighlighting } from "./tabPreview";
 import type { CompletionEngine } from "../../core/completion";
 
+function reportEditFailure(error: unknown): void {
+  console.error("Beyond-CodeTab: editor action failed", error);
+}
+
 /** 临时编辑器的初始正文、点击位置和保存回调；存储由标签组负责。 */
 export interface TabEditorOptions {
   app: App;
@@ -34,8 +38,8 @@ export interface TabEditorOptions {
   initialSelection: number | null;
   addButton: HTMLElement;
   toolbar: HTMLElement;
-  onSave: () => void;
-  onCancel: () => void;
+  onSave: () => Promise<boolean>;
+  onCancel: () => Promise<void>;
   completion?: CompletionEngine;
 }
 
@@ -64,7 +68,7 @@ export class TabEditor extends Component {
     this.highlighting = options.highlighting;
     this.pointerX = options.click.clientX;
     this.pointerY = options.click.clientY;
-    this.host = options.panel.ownerDocument.createElement("div");
+    this.host = options.panel.ownerDocument.createDocumentFragment().createDiv();
     this.host.className = "code-tab__native-editor is-" + this.content.kind + "-content";
     this.host.setAttribute("data-testid", "code-tab-editor");
   }
@@ -84,9 +88,9 @@ export class TabEditor extends Component {
     }
 
     this.typeInput = this.addChild(
-      new RenderTypeInput(this.options.panel, this.content.renderType, (type) =>
-        this.updateHighlighting(type),
-      ),
+      new RenderTypeInput(this.options.panel, this.content.renderType, (type) => {
+        void this.updateHighlighting(type).catch(reportEditFailure);
+      }),
     );
     this.registerDomEvent(this.typeInput.input, "keydown", (event) => {
       if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {
@@ -267,7 +271,7 @@ export class TabEditor extends Component {
 
   private createFallbackEditor() {
     this.host.empty();
-    this.fallback = this.host.ownerDocument.createElement("textarea");
+    this.fallback = this.host.createEl("textarea");
     this.fallback.className = "code-tab__fallback-editor";
     this.fallback.setAttribute("data-testid", "code-tab-fallback");
     const body = this.content.body;
@@ -277,14 +281,20 @@ export class TabEditor extends Component {
         : this.content.editorSource;
     this.fallback.spellcheck = false;
     this.fallback.rows = 1;
-    this.host.appendChild(this.fallback);
+
     const resize = () => {
       if (!this.fallback) {
         return;
       }
       // 先归零再测量，让新增和删除行都能同步改变高度，中间状态不会被绘制。
-      this.fallback.style.height = "0";
-      this.fallback.style.height = this.fallback.scrollHeight + "px";
+      const reset: Partial<CSSStyleDeclaration> = {
+        height: "0px",
+      };
+      this.fallback.setCssStyles(reset);
+      const measured: Partial<CSSStyleDeclaration> = {
+        height: `${this.fallback.scrollHeight}px`,
+      };
+      this.fallback.setCssStyles(measured);
     };
     this.registerDomEvent(this.fallback, "input", resize);
     resize();
@@ -393,9 +403,9 @@ export class TabEditor extends Component {
         }
       }
       if (event.key === "Escape") {
-        this.options.onCancel();
+        void this.options.onCancel().catch(reportEditFailure);
       } else {
-        this.options.onSave();
+        void this.options.onSave().catch(reportEditFailure);
       }
     };
     // 与宿主全局 keymap 一样在窗口捕获阶段处理，正文、表格单元格和类型框都能保存/取消。
@@ -422,7 +432,7 @@ export class TabEditor extends Component {
       }
       if (moved && !this.pointerOutsideSaveArea) {
         this.pointerOutsideSaveArea = true;
-        this.options.onSave();
+        void this.options.onSave().catch(reportEditFailure);
       }
     });
   }
