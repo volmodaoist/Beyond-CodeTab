@@ -1,6 +1,6 @@
 # Beyond-CodeTab 公开嵌入 API
 
-统一 API 已合入当前 `main`，新增能力尚未发布新 tag。简洁的参数、句柄和补全示例见 [src/openapi/api-doc.md](../src/openapi/api-doc.md)，类型以 `src/openapi/types.ts` 与构建产物 `dist/code-tab-api.d.ts` 为准。
+简洁的参数、句柄和补全示例见 [src/openapi/api-doc.md](../src/openapi/api-doc.md)，类型以 `src/openapi/types.ts` 与构建产物 `dist/code-tab-api.d.ts` 为准。
 
 ## 挂载和源码
 

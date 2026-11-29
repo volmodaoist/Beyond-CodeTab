@@ -29,6 +29,9 @@ jobs:
       - name: Check first-party code style
         run: npm run lint:check
 
+      - name: Run unit tests
+        run: npm test
+
       # main.js is a build artefact and stays out of the repo, so the release
       # is the only place it exists. Type-check first: shipping a build that
       # does not compile would be worse than shipping none.
@@ -62,6 +65,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            --title "$GITHUB_REF_NAME" \
-            --generate-notes \
+            --title "v$GITHUB_REF_NAME" \
+            --verify-tag \
+            --notes "" \
             dist/main.js dist/manifest.json dist/styles.css dist/code-tab-api.d.ts

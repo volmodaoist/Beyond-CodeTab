@@ -71,7 +71,7 @@ tab: 说明
 
 ## 🎯 安装与更新
 
-构建需要 Node.js 20 或更高版本，请在 repo 根目录执行：
+从 [GitHub Releases](https://github.com/volmodaoist/Beyond-CodeTab/releases/latest) 下载 `main.js`、`manifest.json`、`styles.css` 即可手动安装，无需 Node.js。若要自行构建，请使用 Node.js 20 或更高版本，在仓库根目录执行：
 
 ```bash
 npm ci
@@ -80,9 +80,11 @@ npm run build
 
 以上命令只生成本仓库的 `dist/` 构建产物。手动安装时：
 
-1. 在目标 Vault 中创建 `.obsidian/plugins/obsidian-code-tab/`。
+1. 在目标 Vault 中创建 `.obsidian/plugins/beyond-code-tab/`。
 2. 将 `dist/main.js`、`dist/manifest.json`、`dist/styles.css` 复制进去。
 3. 在 Obsidian “设置 → 第三方插件” 中启用 **Beyond-CodeTab**。更新已启用的插件后，关闭再启用，或重启 Obsidian。
+
+**从旧 ID 升级：** 先在设置中停用旧插件，备份旧目录 `.obsidian/plugins/obsidian-code-tab/`。安装新版后，将旧目录中的 `data.json`（如有）复制到新目录，再启用 Beyond-CodeTab。不要同时启用两个版本；笔记中的 `tab`、`tab2` 和已有引用无需修改。桌面端最低版本为 Obsidian 1.15.1。
 
 本项目支持使用 Make 快捷命令进行安装，在仓库根目录运行 `make` 查看帮助。常用入口：
 

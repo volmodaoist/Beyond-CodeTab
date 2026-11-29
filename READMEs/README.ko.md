@@ -55,7 +55,7 @@ npm run build
 
 이 명령은 저장소의 `dist/`에 빌드 결과만 생성합니다. 수동으로 설치하려면 다음 절차를 따르세요.
 
-1. 대상 보관소(Vault)에 `.obsidian/plugins/obsidian-code-tab/` 폴더를 만듭니다.
+1. 대상 보관소(Vault)에 `.obsidian/plugins/beyond-code-tab/` 폴더를 만듭니다.
 2. `dist/main.js`, `dist/manifest.json`, `dist/styles.css`를 해당 폴더에 복사합니다.
 3. Obsidian의 설정 → 커뮤니티 플러그인에서 **Beyond-CodeTab**을 활성화합니다. 업데이트 후에는 플러그인을 비활성화했다가 다시 활성화하거나 Obsidian을 다시 시작하세요.
 
