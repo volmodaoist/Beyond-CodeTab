@@ -55,7 +55,7 @@ npm run build
 
 These commands only produce files in this repository's `dist/` directory. To install manually:
 
-1. Create `.obsidian/plugins/obsidian-code-tab/` in the destination Vault.
+1. Create `.obsidian/plugins/beyond-code-tab/` in the destination Vault.
 2. Copy `dist/main.js`, `dist/manifest.json`, and `dist/styles.css` into that directory.
 3. Enable **Beyond-CodeTab** in Obsidian's Settings → Community plugins. To load an update, disable and enable the plugin again, or restart Obsidian.
 

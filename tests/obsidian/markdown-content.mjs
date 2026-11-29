@@ -42,7 +42,7 @@ async function show(body, mode = "preview", theme = "light") {
       await app.workspace.getLeaf().setViewState({
         type: "empty",
       });
-      app.plugins.plugins["obsidian-code-tab"].activeTabs.clear();
+      app.plugins.plugins["beyond-code-tab"].activeTabs.clear();
       document.body.removeClass("theme-light", "theme-dark");
       document.body.addClass("theme-" + theme);
       await app.workspace.getLeaf().setViewState({
@@ -291,7 +291,7 @@ try {
   // 用真实的宿主注册接口验证开放类型，不把第三方处理器误当成 Prism 语言。
   await page.evaluate(() => {
     window.demoRendererCalls = [];
-    app.plugins.plugins["obsidian-code-tab"].registerMarkdownCodeBlockProcessor(
+    app.plugins.plugins["beyond-code-tab"].registerMarkdownCodeBlockProcessor(
       "demo-renderer",
       (source, element) => {
         window.demoRendererCalls.push(source);
@@ -483,9 +483,7 @@ try {
     assert.equal(await next.isEnabled(), true);
     assert.equal(await editor.count(), 0, "翻页按钮不能进入源码编辑态");
     assert.deepEqual(
-      await page.evaluate(() => [
-        ...app.plugins.plugins["obsidian-code-tab"].activeFrames.values(),
-      ]),
+      await page.evaluate(() => [...app.plugins.plugins["beyond-code-tab"].activeFrames.values()]),
       ["frame-2"],
     );
     await next.click();

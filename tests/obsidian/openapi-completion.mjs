@@ -52,7 +52,7 @@ try {
       throw new Error("公开 API 未注册");
     }
     window.codeTabApi = request.api;
-    const plugin = app.plugins.plugins["obsidian-code-tab"];
+    const plugin = app.plugins.plugins["beyond-code-tab"];
     let prototype = Object.getPrototypeOf(plugin);
     while (
       prototype &&
@@ -954,7 +954,7 @@ try {
         testWindow.hide();
       });
     }
-    await page.evaluate(() => app.setting.openTabById("obsidian-code-tab"));
+    await page.evaluate(() => app.setting.openTabById("beyond-code-tab"));
     const input = settingsPage.getByTestId("code-tab-completion-config");
     const save = settingsPage.getByTestId("code-tab-completion-config-save");
     const selectTheme = async (mode, preset) => {
@@ -1001,11 +1001,11 @@ try {
     await save.click();
     await page.waitForFunction(
       () =>
-        app.plugins.plugins["obsidian-code-tab"].completionConfiguration.wordLists[0]?.id ===
+        app.plugins.plugins["beyond-code-tab"].completionConfiguration.wordLists[0]?.id ===
         "persisted",
     );
     const stored = JSON.parse(
-      await readFile(join(vault, ".obsidian/plugins/obsidian-code-tab/data.json"), "utf8"),
+      await readFile(join(vault, ".obsidian/plugins/beyond-code-tab/data.json"), "utf8"),
     );
     const normalized = {
       wordLists: [
@@ -1045,7 +1045,7 @@ try {
     assert.equal(await page.evaluate(() => window.codeTabApi.completion.getRevision()), revision);
     await page.evaluate(async () => {
       app.setting.close();
-      await app.plugins.disablePlugin("obsidian-code-tab");
+      await app.plugins.disablePlugin("beyond-code-tab");
       try {
         window.primary.handle.getSnapshot();
         throw new Error("卸载未释放句柄");
@@ -1054,8 +1054,8 @@ try {
           throw error;
         }
       }
-      await app.plugins.enablePlugin("obsidian-code-tab");
-      const themes = app.plugins.plugins["obsidian-code-tab"].tabThemes;
+      await app.plugins.enablePlugin("beyond-code-tab");
+      const themes = app.plugins.plugins["beyond-code-tab"].tabThemes;
       if (themes.dark !== "native" || themes.light !== "mist") {
         throw new Error("主题未恢复");
       }

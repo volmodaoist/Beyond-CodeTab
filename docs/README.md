@@ -1,6 +1,6 @@
 # Beyond-CodeTab 文档导航
 
-当前 `main` 实现了标签编辑、统一 OpenAPI 和词表补全。文档以当前实现为准；manifest 仍为 `2.2.1`，同名 tag 是此前的稳定基线，新增功能尚未发布新 tag，详见[演进记录](evolution-history.md)。
+当前 `main` 实现了标签编辑、统一 OpenAPI 和词表补全。文档以当前实现为准；当前版本为 `3.0.0`，详见[演进记录](evolution-history.md)。
 
 ## 使用插件
 
@@ -30,4 +30,4 @@ OpenAPI 是插件之间的本地 TypeScript/DOM 接口，没有 HTTP 服务。�
 - [演进记录](evolution-history.md)：版本基线、重要改动和来源。
 - [代码约定](../AGENTS.md)：风格、验证、提交说明与发布要求。
 
-源码和类型定义是契约依据。插件 ID `obsidian-code-tab`、Document 事件 `obsidian-code-tab-api` 和 `CodeTabApi` 类型名继续用于已有安装与接入；对外展示名为 Beyond-CodeTab。
+源码和类型定义是契约依据。插件 ID 为 `beyond-code-tab`；Document 事件 `obsidian-code-tab-api` 和 `CodeTabApi` 类型名继续用于已有插件接入；对外展示名为 Beyond-CodeTab。

@@ -1,6 +1,6 @@
 {
   "name": "beyond-code-tab",
-  "version": "2.2.1",
+  "version": "3.0.0",
   "description": "Obsidian plugin for editable code and Markdown tabs, offline autocomplete, and links to individual tabs.",
   "author": "volmodaoist",
   "main": "dist/main.js",

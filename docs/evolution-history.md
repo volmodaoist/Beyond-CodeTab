@@ -11,7 +11,7 @@
 
 ## Git Tag 现状
 
-- 当前 `manifest.json` 版本为 `2.2.1`。轻量 tag `2.2.1` 固定指向提交 `86d6385`，作为交互与布局修复完成后的稳定基线；后续维护性重构位于该 tag 之后，不移动基线。
+- 当前 `manifest.json` 版本为 `3.0.0`。轻量 tag `2.2.1` 固定指向提交 `86d6385`，作为交互与布局修复完成后的稳定基线；后续维护性重构位于该 tag 之后，不移动基线。
 
   - `1.0`：轻量 tag，指向早期 1.0 更新节点
     - 建立 Code Tab 插件的基础结构
@@ -20,7 +20,7 @@
     - 支持新增、删除、重命名、拖拽和内容编辑。
     - 每个标签常驻一个原生 Markdown embed。
     - 原生 embed 带来整页 padding、多余控件和较重的布局结构。
-  - `2.2.1`：轻量 tag，指向当前稳定功能基线
+  - `2.2.1`：轻量 tag，指向此前的稳定功能基线
     - 包含混合 Markdown 编辑、高亮、列表布局、拖拽和 Excalidraw Frame Deck。
     - 作为后续模块拆分前的可回退节点。
 
@@ -46,7 +46,10 @@
 - 支持可选的 Excalidraw Frame Deck 循环翻页。
 - 按 `MultiTab`、`CodeBlockEditor` 和内容适配层拆分组件职责。
 
-## 2.2.1 之后（未发布）
+## 3.0.0
+
+- 首次以 `beyond-code-tab` 为插件 ID 发布，支持 Obsidian 桌面端 1.15.1 及以上。保留原 Markdown 围栏、引用协议和 API 发现事件。
+- 新增 `tab2` 左右对照；普通与双栏标签共用主题，日间与夜间可独立选择配色。
 
 ### 编辑与引用
 
@@ -64,4 +67,4 @@
 
 ### 品牌与交付
 
-显示名改为 **Beyond-CodeTab**，维护者为 **volmodaoist**；插件 ID 仍是 `obsidian-code-tab`，已有安装目录和 `tab` 笔记语法不变。以中文 README 为首页，另提供英、日、韩文版本。真实 Obsidian 录制的[四组 GIF](assets/demos/README.md)取代不再符合当前样式的上游截图。提交说明通过 `check-commit.py` 检查，文档检查覆盖本地链接、锚点和 GIF 文件。
+显示名改为 **Beyond-CodeTab**，维护者为 **volmodaoist**；新安装目录随插件 ID 改为 `beyond-code-tab`，原有笔记语法不变。以中文 README 为首页，另提供英、日、韩文版本。真实 Obsidian 录制的[四组 GIF](assets/demos/README.md)取代不再符合当前样式的上游截图。提交说明通过 `check-commit.py` 检查，文档检查覆盖本地链接、锚点和 GIF 文件。

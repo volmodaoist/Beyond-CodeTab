@@ -73,7 +73,7 @@ async function reset(mode = "preview", theme = "light") {
       await app.workspace.getLeaf().setViewState({
         type: "empty",
       });
-      app.plugins.plugins["obsidian-code-tab"].activeTabs.clear();
+      app.plugins.plugins["beyond-code-tab"].activeTabs.clear();
       document.body.removeClass("theme-light", "theme-dark");
       document.body.addClass("theme-" + theme);
       await app.workspace.getLeaf().setViewState({

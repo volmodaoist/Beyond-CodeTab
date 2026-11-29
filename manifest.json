@@ -1,9 +1,10 @@
 {
-  "id": "obsidian-code-tab",
+  "id": "beyond-code-tab",
   "name": "Beyond-CodeTab",
   "description": "Editable code and Markdown tabs with offline autocomplete and links to individual tabs.",
   "author": "volmodaoist",
-  "minAppVersion": "0.11.0",
-  "version": "2.2.1",
-  "authorUrl": "https://github.com/volmodaoist"
+  "minAppVersion": "1.15.1",
+  "version": "3.0.0",
+  "authorUrl": "https://github.com/volmodaoist",
+  "isDesktopOnly": true
 }
