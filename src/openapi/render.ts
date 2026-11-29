@@ -1,4 +1,4 @@
-import type { TabFenceKind } from "../core/tabs/layout";
+import { TabFenceKind } from "../core/tabs/layout";
 import { MarkdownRenderChild } from "obsidian";
 import type { MarkdownPostProcessorContext } from "obsidian";
 import type CodeTabPlugin from "../main";
@@ -27,6 +27,7 @@ interface MountedGroup {
   dispose(): void;
 }
 
+/** 插件内部的挂载入口：公开 API 服务外部容器，renderMarkdown 服务笔记代码块。 */
 export interface CodeTabRuntime {
   api: CodeTabApi;
   renderMarkdown(
@@ -56,7 +57,7 @@ export function createPluginApi(
   const mount = async (
     options: CodeTabRenderOptions,
     markdownContext?: MarkdownPostProcessorContext,
-    kind: TabFenceKind = "tab",
+    kind: TabFenceKind = TabFenceKind.Tabs,
   ): Promise<CodeTabHandle> => {
     if (disabled) {
       throw new CodeTabError(CodeTabErrorCode.Disposed, "Beyond-CodeTab 已停用");

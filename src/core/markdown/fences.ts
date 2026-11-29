@@ -25,21 +25,25 @@ export function parseFenceLine(line: string): FenceLine | null {
   return result;
 }
 
+/** 将 CRLF 和 CR 转为 LF，返回供解析或内容比较使用的副本。 */
 export function normalizeNewlines(value: string): string {
   // 内部统一按 LF 计算；真正回写时会恢复源文件原本的换行风格。
   // 这个函数是作用是把文件解析变成标签数据，并且把编辑之后的数据回写笔记 (处理 \r, \r\n 两种情况)
   return value.replace(/\r\n?/g, "\n");
 }
 
-/** [start, end) 含两端围栏，不含结束行后的换行；[from, to) 只含正文。 */
+/** UTF-16 区间：[start, end) 含两端围栏，不含结束行后的换行；[from, to) 只含正文。 */
 export interface MarkdownFence {
   start: number;
   end: number;
   from: number;
   to: number;
   language: string;
+  /** 区分起止围栏紧邻与中间有一个空正文行；这两种情况都可能有 from === to。 */
   hasBodyLine: boolean;
+  /** 开始围栏标记后的原始文本，保留空白和附加参数；language 只取第一个词。 */
   info: string;
+  /** 开始围栏的零基行号；lastLine 是结束围栏所在行，也计入这个块。 */
   firstLine: number;
   lastLine: number;
   marker: string;
@@ -91,6 +95,7 @@ export function* scanFences(source: string): Generator<MarkdownFence> {
   }
 }
 
+/** 仅当一个完整围栏覆盖全部输入时返回其坐标；混合或未闭合文本返回 null。 */
 export function singleFence(source: string): MarkdownFence | null {
   for (const fence of scanFences(source)) {
     if (fence.start === 0 && fence.end === source.length) {

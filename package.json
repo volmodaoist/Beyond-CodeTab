@@ -13,9 +13,10 @@
     "demo:record": "npm run build && node tests/obsidian/record-demos.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "test:obsidian": "npm run build && node tests/obsidian/inline-edit.mjs && node tests/obsidian/tab-controls.mjs && node tests/obsidian/markdown-content.mjs && node tests/obsidian/table-transition.mjs && node tests/obsidian/tab-actions.mjs && node tests/obsidian/openapi-completion.mjs && node tests/obsidian/fence-toolbar-reference.mjs && node tests/obsidian/completion-popup.mjs",
-    "lint": "eslint . && prettier --check src \"tests/**/*.mjs\" \"scripts/**/*.mjs\" \"*.mjs\" package.json tsconfig.json .prettierrc.json",
-    "lint:fix": "eslint . --fix && prettier --write src \"tests/**/*.mjs\" \"scripts/**/*.mjs\" \"*.mjs\" package.json tsconfig.json .prettierrc.json",
-    "prepare": "simple-git-hooks"
+    "lint": "npm run lint:fix && npm run lint:check",
+    "lint:fix": "prettier --write \"**/*.{ts,js,mjs,cjs,css,json}\" --log-level warn && eslint . --fix && prettier --write \"**/*.{ts,js,mjs,cjs,css,json}\"",
+    "prepare": "simple-git-hooks",
+    "lint:check": "eslint . && prettier --check \"**/*.{ts,js,mjs,cjs,css,json}\""
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.2",
@@ -40,7 +41,7 @@
     "node": ">=20"
   },
   "simple-git-hooks": {
-    "pre-commit": "npm run lint",
+    "pre-commit": "npm run lint:check",
     "commit-msg": "python3 .github/workflows/check-commit.py \"$1\""
   },
   "homepage": "https://github.com/volmodaoist/Beyond-CodeTab#readme",

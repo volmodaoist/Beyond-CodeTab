@@ -4,7 +4,9 @@ import { parseTabs, serializeTabs, assertTabStructure } from "../../core/tabs/sy
 import { normalizeNewlines } from "../../core/markdown/fences";
 
 interface TabChange {
+  /** 准备提交的下一份块体；删除最后一页时为 null，让宿主移除整个块。 */
   source: string | null;
+  /** 接受该变更后的零基索引，空组在会话内部用 -1 表示，对外快照用 null。 */
   activeIndex: number;
 }
 

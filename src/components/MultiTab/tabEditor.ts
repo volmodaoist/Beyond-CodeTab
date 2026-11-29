@@ -18,11 +18,12 @@ import {
 } from "../CodeBlockEditor";
 import type { CodeHighlighting } from "../CodeBlockEditor";
 import { RenderTypeInput } from "./renderTypeInput";
-import { readTabContent, writeTabContent } from "./tabContent";
+import { TabContentKind, readTabContent, writeTabContent } from "./tabContent";
 import type { TabContent } from "./tabContent";
 import { loadCodeHighlighting } from "./tabPreview";
 import type { CompletionEngine } from "../../core/completion";
 
+/** 临时编辑器的初始正文、点击位置和保存回调；存储由标签组负责。 */
 export interface TabEditorOptions {
   app: App;
   panel: HTMLElement;
@@ -129,7 +130,7 @@ export class TabEditor extends Component {
     }
     let edited =
       this.native?.editor?.getValue() ?? this.fallback?.value ?? this.content.editorSource;
-    if (this.fallback && this.content.kind === "code" && this.content.body) {
+    if (this.fallback && this.content.kind === TabContentKind.Code && this.content.body) {
       // textarea 只显示代码正文；恢复原围栏后与原生编辑器共用格式转换逻辑。
       const body = this.content.body;
       edited =
@@ -162,7 +163,7 @@ export class TabEditor extends Component {
         y: this.pointerY,
       };
       let position = this.options.initialSelection;
-      if (position !== null && this.content.kind === "markdown" && this.content.body) {
+      if (position !== null && this.content.kind === TabContentKind.Markdown && this.content.body) {
         position -= this.content.body.from;
       }
       position =
@@ -236,7 +237,7 @@ export class TabEditor extends Component {
       EditorView.editorAttributes.of(editorAttributes),
       Prec.high(tooltips(tooltipOptions)),
     ];
-    if (this.content.kind === "markdown") {
+    if (this.content.kind === TabContentKind.Markdown) {
       extensions.push(fencePairingExtension());
     }
     view.scrollDOM.classList.add("code-tab__cm-scroller");
@@ -244,7 +245,7 @@ export class TabEditor extends Component {
     view.contentDOM.parentElement?.classList.add("code-tab__cm-container");
     view.contentDOM.closest(".cm-sizer")?.classList.add("code-tab__cm-sizer");
 
-    if (this.content.kind === "code" && this.content.body) {
+    if (this.content.kind === TabContentKind.Code && this.content.body) {
       extensions.push(...codeBlockEditorExtensions());
     }
     extensions.push(this.highlightingSlot.of(this.highlighting?.extension ?? []));
@@ -252,7 +253,7 @@ export class TabEditor extends Component {
     const transaction: TransactionSpec = {
       effects: StateEffect.appendConfig.of(extensions),
       selection:
-        this.content.kind === "code" && this.content.body
+        this.content.kind === TabContentKind.Code && this.content.body
           ? EditorSelection.single(this.content.body.from)
           : undefined,
     };
@@ -271,7 +272,7 @@ export class TabEditor extends Component {
     this.fallback.setAttribute("data-testid", "code-tab-fallback");
     const body = this.content.body;
     this.fallback.value =
-      this.content.kind === "code" && body
+      this.content.kind === TabContentKind.Code && body
         ? this.content.editorSource.slice(body.from, body.to)
         : this.content.editorSource;
     this.fallback.spellcheck = false;
@@ -305,7 +306,7 @@ export class TabEditor extends Component {
       return [];
     }
     const language =
-      this.content.kind === "code"
+      this.content.kind === TabContentKind.Code
         ? () => this.typeInput?.value ?? this.content.renderType
         : undefined;
     return codeCompletionExtensions(this.options.completion, language);
@@ -313,7 +314,7 @@ export class TabEditor extends Component {
 
   private async updateHighlighting(renderType: string) {
     // Markdown 继续使用宿主的实时预览；类型变化在保存时转换格式。
-    if (this.content.kind !== "code") {
+    if (this.content.kind !== TabContentKind.Code) {
       return;
     }
     const highlighting = await loadCodeHighlighting(renderType);
@@ -343,7 +344,7 @@ export class TabEditor extends Component {
     const pastePlainCode = (event: ClipboardEvent) => {
       const view = this.native?.editor?.cm;
       if (
-        this.content.kind !== "code" ||
+        this.content.kind !== TabContentKind.Code ||
         !view ||
         !event.composedPath().includes(view.contentDOM)
       ) {

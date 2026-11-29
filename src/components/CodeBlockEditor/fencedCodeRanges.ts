@@ -1,4 +1,5 @@
 import { scanFences } from "../../core/markdown/fences";
+/** 一段代码的语言和正文区间 [from, to)，以 Markdown 原文的 UTF-16 偏移计数。 */
 export interface CodeRange {
   from: number;
   to: number;

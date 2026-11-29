@@ -2,7 +2,7 @@ import { CodeTabError, CodeTabErrorCode } from "./errors";
 import type { TabData } from "./model";
 import { parseFenceLine, normalizeNewlines } from "../markdown/fences";
 
-// 读取一个字符串格式的输入，然后按 tab: 声明分组，解析成 TabData 数组。
+/** 按围栏外的 tab: 声明解析块体，无声明时返回空数组。 */
 export function parseTabs(source: string): TabData[] {
   // Obsidian 已去掉最外层 tab 围栏，source 只包含标签声明和正文。
   const lines = normalizeNewlines(source).split("\n");
@@ -80,6 +80,7 @@ function trimBlankLines(lines: string[]): string[] {
   }
   return lines.slice(start, end);
 }
+/** 将标签序列写成块体文本，不添加笔记的最外层围栏。 */
 export function serializeTabs(tabs: readonly TabData[]): string {
   // tab: 声明之间固定留一个空行，输出稳定，后续 diff 更容易阅读。
   return tabs

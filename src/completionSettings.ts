@@ -2,9 +2,10 @@ import { Notice, PluginSettingTab, Setting } from "obsidian";
 import type { App } from "obsidian";
 import { parseCompletionConfiguration } from "./core/completion";
 import type { CompletionConfiguration, CompletionEngine } from "./core/completion";
-import { tabThemes, readTabTheme } from "./tabTheme";
+import { ThemeMode, tabThemes, readTabTheme } from "./tabTheme";
 import type CodeTabPlugin from "./main";
 
+/** 创建没有用户词表和规则的设置；内置词表由引擎加载。 */
 export function emptyCompletionConfiguration(): CompletionConfiguration {
   const configuration: CompletionConfiguration = {
     wordLists: [],
@@ -13,6 +14,7 @@ export function emptyCompletionConfiguration(): CompletionConfiguration {
   return configuration;
 }
 
+/** 将配色和补全草稿写入插件设置，保存失败时保留输入供重试。 */
 export class CompletionSettingsTab extends PluginSettingTab {
   constructor(
     app: App,
@@ -24,9 +26,9 @@ export class CompletionSettingsTab extends PluginSettingTab {
 
   display(): void {
     this.containerEl.empty();
-    for (const mode of ["light", "dark"] as const) {
+    for (const mode of Object.values(ThemeMode)) {
       const appearance = new Setting(this.containerEl);
-      appearance.setName(mode === "light" ? "日间标签配色" : "夜间标签配色");
+      appearance.setName(mode === ThemeMode.Light ? "日间标签配色" : "夜间标签配色");
       appearance.addDropdown((dropdown) => {
         dropdown.addOptions(tabThemes).setValue(this.plugin.tabThemes[mode]);
         dropdown.selectEl.setAttribute("data-testid", `code-tab-theme-${mode}`);

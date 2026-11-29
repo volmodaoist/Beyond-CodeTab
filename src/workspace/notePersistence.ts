@@ -1,4 +1,4 @@
-import type { TabFenceKind } from "../core/tabs/layout";
+import { TabFenceKind } from "../core/tabs/layout";
 import type { App, TAbstractFile, TFile } from "obsidian";
 import { createTabFence, findTabBlock } from "./tabBlocks";
 
@@ -32,13 +32,14 @@ function isMarkdownFile(file: TAbstractFile | null): file is TFile {
   return !!file && "extension" in file && file.extension === "md";
 }
 
+/** 仅在原块体仍匹配时更新笔记；nextSource 为 null 表示连同原生锚点移除整块。 */
 export async function updateMarkdownSource(
   app: App,
   sourcePath: string,
   expectedLine: number,
   previousSource: string,
   nextSource: string | null,
-  kind: TabFenceKind = "tab",
+  kind: TabFenceKind = TabFenceKind.Tabs,
 ): Promise<void> {
   const file = app.vault.getAbstractFileByPath(sourcePath);
   if (!isMarkdownFile(file)) {

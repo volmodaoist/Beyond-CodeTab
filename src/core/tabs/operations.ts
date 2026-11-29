@@ -1,11 +1,14 @@
+import { TabOperationType } from "./model";
 import { CodeTabError, CodeTabErrorCode } from "./errors";
 import type { CodeTabData, CodeTabOperation } from "./model";
 
+/** 一批操作后的标签顺序与选中索引；空组索引为 -1。 */
 export interface TabOperationResult {
   tabs: CodeTabData[];
   activeIndex: number;
 }
 
+/** 校验结构化输入并复制标签，避免宿主持有会话内部的可变引用。 */
 export function copyTab(tab: CodeTabData): CodeTabData {
   if (!tab || typeof tab.title !== "string" || typeof tab.content !== "string") {
     throw new CodeTabError(CodeTabErrorCode.InvalidOperation, "标签必须包含字符串标题和正文");
@@ -53,14 +56,14 @@ export function applyTabOperations(
       throw new CodeTabError(CodeTabErrorCode.InvalidOperation, "无效的标签操作");
     }
     switch (operation.type) {
-      case "insert-tab": {
+      case TabOperationType.Insert: {
         checkIndex(operation.index, tabs.length, true);
         const tab = copyTab(operation.tab);
         tabs.splice(operation.index, 0, tab);
         activeIndex = activeIndex < 0 ? 0 : activeIndex + Number(operation.index <= activeIndex);
         break;
       }
-      case "replace-tab": {
+      case TabOperationType.Replace: {
         checkIndex(operation.index, tabs.length);
         const replacement = copyTab(operation.tab);
         const tab: CodeTabData = {
@@ -71,14 +74,14 @@ export function applyTabOperations(
         tabs[operation.index] = copyTab(tab);
         break;
       }
-      case "remove-tab": {
+      case TabOperationType.Remove: {
         checkIndex(operation.index, tabs.length);
         tabs.splice(operation.index, 1);
         activeIndex -= Number(operation.index < activeIndex);
         activeIndex = Math.min(activeIndex, tabs.length - 1);
         break;
       }
-      case "move-tab": {
+      case TabOperationType.Move: {
         checkIndex(operation.fromIndex, tabs.length);
         checkIndex(operation.toIndex, tabs.length);
         const moved = tabs.splice(operation.fromIndex, 1)[0];

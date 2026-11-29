@@ -16,6 +16,8 @@ make check
 make install vault="/path/to/test-vault"
 ```
 
+`pnpm lint` formats and checks first-party code; `pnpm lint:fix` applies fixes and `pnpm lint:check` checks without writing. The same scripts work with `npm run`.
+
 Use a test Vault for development. The installer preserves settings and backs up old plugin files. Disable and re-enable the plugin after copying a build.
 
 `make test-obsidian` runs the existing desktop UI regression in isolated temporary Vaults. `make demos` records the README GIFs and needs FFmpeg. See the [test guide](tests/test-guide.md) and [recording guide](docs/assets/demos/README.md).

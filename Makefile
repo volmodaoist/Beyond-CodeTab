@@ -37,7 +37,7 @@ lint-fix:
 check:
 	npm test
 	npm run build
-	npm run lint
+	npm run lint:check
 	npm run docs:check
 
 install:

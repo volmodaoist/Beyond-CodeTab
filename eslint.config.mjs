@@ -18,6 +18,13 @@ export default [
     },
     rules: {
       // 即使分支只有 return，也写完整的大括号和多行语句。
+      "one-var": ["error", "never"],
+      "no-sequences": [
+        "error",
+        {
+          allowInParentheses: false,
+        },
+      ],
       curly: ["error", "all"],
       "brace-style": [
         "error",

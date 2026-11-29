@@ -5,7 +5,7 @@ import { normalizePreviewFenceLanguages } from "../CodeBlockEditor/previewLangua
 import { codeHighlighting, mixedCodeHighlighting } from "../CodeBlockEditor";
 import type { CodeHighlighting } from "../CodeBlockEditor";
 import type CodeTabPlugin from "../../main";
-import { readTabContent } from "./tabContent";
+import { TabContentKind, readTabContent } from "./tabContent";
 import { ExcalidrawFrameDeck } from "./excalidrawFrameDeck";
 
 /** 所有预览统一使用宿主的公开渲染器，保留 Markdown、嵌入及第三方处理器的能力。 */
@@ -20,7 +20,7 @@ export async function renderTabPreview(
 ): Promise<CodeHighlighting | null> {
   const app: App = plugin.app;
   const content = readTabContent(source);
-  if (content.kind === "markdown") {
+  if (content.kind === TabContentKind.Markdown) {
     const deckOptions: Parameters<typeof ExcalidrawFrameDeck.create>[0] = {
       app,
       panel,
@@ -49,13 +49,13 @@ export async function renderTabPreview(
   // 部分语言名在编辑器里能识别，但 MarkdownRenderer 只接受 Prism 的规范别名。
   // 这里只转换交给预览器的副本，用户源文件中的 c++、c# 等写法保持不变。
   const previewSource = normalizePreviewFenceLanguages(
-    content.kind === "code" ? content.source : content.editorSource,
+    content.kind === TabContentKind.Code ? content.source : content.editorSource,
   );
   await MarkdownRenderer.render(app, previewSource, panel, sourcePath, component);
   if (!isCurrent()) {
     return null;
   }
-  if (content.kind !== "code") {
+  if (content.kind !== TabContentKind.Code) {
     const prism: typeof Prism = await loadPrism();
     return mixedCodeHighlighting(prism);
   }
@@ -64,6 +64,7 @@ export async function renderTabPreview(
   return loadCodeHighlighting(content.renderType);
 }
 
+/** 加载宿主 Prism，按渲染类型返回可安装的着色扩展。 */
 export async function loadCodeHighlighting(renderType: string): Promise<CodeHighlighting> {
   const prism: typeof Prism = await loadPrism();
   const normalized = normalizePreviewFenceLanguages("```" + renderType).slice(3);

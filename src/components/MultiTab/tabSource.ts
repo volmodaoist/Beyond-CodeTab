@@ -1,4 +1,4 @@
-import type { TabFenceKind } from "../../core/tabs/layout";
+import { TabFenceKind } from "../../core/tabs/layout";
 import { MarkdownView } from "obsidian";
 import type { App, EditorPosition, OpenViewState } from "obsidian";
 import { findTabBlock } from "../../workspace/tabBlocks";
@@ -10,7 +10,7 @@ export async function openTabSource(
   sourcePath: string,
   source: string,
   line: number,
-  kind: TabFenceKind = "tab",
+  kind: TabFenceKind = TabFenceKind.Tabs,
 ): Promise<void> {
   const file = app.vault.getFileByPath(sourcePath);
   if (!file) {

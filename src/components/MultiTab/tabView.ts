@@ -92,6 +92,7 @@ export function reorderTabViews(
   }
 }
 
+/** 卸载一页的子组件并移除对应按钮与面板，不写回源码。 */
 export function removeTabView(owner: MarkdownRenderChild, view: TabView): void {
   owner.removeChild(view.component);
   view.button.remove();

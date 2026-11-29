@@ -1,3 +1,4 @@
+import { TabFenceKind } from "./core/tabs/layout";
 import { Plugin } from "obsidian";
 import type { Command } from "obsidian";
 import { registerApiDiscovery } from "./apiDiscovery";
@@ -6,8 +7,8 @@ import type { CodeTabApi } from "./openapi";
 import { createCompletionEngine, parseCompletionConfiguration } from "./core/completion";
 import type { CompletionConfiguration, CompletionEngine } from "./core/completion";
 import { CompletionSettingsTab, emptyCompletionConfiguration } from "./completionSettings";
-import { readTabThemeSettings } from "./tabTheme";
-import type { TabTheme, TabThemeSettings, ThemeMode } from "./tabTheme";
+import { TabTheme, ThemeMode, readTabThemeSettings } from "./tabTheme";
+import type { TabThemeSettings } from "./tabTheme";
 import { fencePairingExtension } from "./components/CodeBlockEditor";
 import { registerTabReferenceNavigation } from "./workspace/tabReferenceNavigation";
 import type { TabGroupController } from "./components/MultiTab";
@@ -15,7 +16,7 @@ import type { TabGroupController } from "./components/MultiTab";
 // 外层默认使用四个反引号，内部便可直接放常见的三个反引号代码块。
 const TAB_FENCE = String.fromCharCode(96).repeat(4);
 const TAB_TEMPLATE = [
-  TAB_FENCE + "tab",
+  TAB_FENCE + TabFenceKind.Tabs,
   "tab: 标签一",
   "内容一",
   "",
@@ -38,8 +39,8 @@ export default class CodeTabPlugin extends Plugin {
   completion?: CompletionEngine;
   completionConfiguration = emptyCompletionConfiguration();
   tabThemes: TabThemeSettings = {
-    light: "paper",
-    dark: "paper",
+    light: TabTheme.Paper,
+    dark: TabTheme.Paper,
   };
   private readonly themedGroups = new Set<HTMLElement>();
   private settingsWrite = Promise.resolve();
@@ -76,7 +77,7 @@ export default class CodeTabPlugin extends Plugin {
     const runtime = createPluginApi(this, completion);
     this.api = runtime.api;
 
-    for (const kind of ["tab", "tab2"] as const) {
+    for (const kind of Object.values(TabFenceKind)) {
       this.registerMarkdownCodeBlockProcessor(kind, (source, element, context) => {
         // 每个渲染出来的 tab 块都绑定一个生命周期组件。块离开页面时，
         // Obsidian 会卸载该组件，并清理通过组件注册的 DOM 事件。
@@ -115,7 +116,7 @@ export default class CodeTabPlugin extends Plugin {
   }
 
   async saveTabTheme(mode: ThemeMode, theme: TabTheme): Promise<void> {
-    const key = mode === "light" ? "lightTabTheme" : "darkTabTheme";
+    const key = mode === ThemeMode.Light ? "lightTabTheme" : "darkTabTheme";
     const patch: Record<string, unknown> = {
       [key]: theme,
     };

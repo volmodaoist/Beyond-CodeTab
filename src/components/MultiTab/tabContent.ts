@@ -3,17 +3,26 @@ import { findCodeBlockBody, prepareCodeBlockSource } from "../CodeBlockEditor";
 import type { CodeBlockBody } from "../CodeBlockEditor";
 import { replaceCodeLanguage } from "../CodeBlockEditor";
 
+/** 决定是编辑整段 Markdown，还是只编辑围栏正文。 */
+export enum TabContentKind {
+  Code = "code",
+  Markdown = "markdown",
+}
+
+/** 同一标签的保存原文、编辑副本及编辑方式，避免把编辑器占位行写入笔记。 */
 export interface TabContent {
   /** 笔记中保存的原文，用于保留围栏与附加信息。 */
   source: string;
   /** 交给原生编辑器的文档；Markdown 围栏会解包，代码围栏保留供边界保护使用。 */
   editorSource: string;
+  /** 类型框显示的围栏名或处理器名，例如 python、mermaid；无语言的单个围栏显示 text。 */
   renderType: string;
-  kind: "code" | "markdown";
-  /** 编辑副本中单围栏的正文范围；混合 Markdown 没有这个范围。 */
+  kind: TabContentKind;
+  /** 相对补好空行、尚未解包的围栏文本的正文区间；md 围栏解包后不能用它再切 editorSource。混合 Markdown 为 null。 */
   body: CodeBlockBody | null;
 }
 
+/** 判断围栏名是否应作为 Markdown 正文展开，而非显示为代码。 */
 export function isMarkdownType(renderType: string): boolean {
   return renderType === "md" || renderType === "markdown";
 }
@@ -33,7 +42,7 @@ export function readTabContent(source: string): TabContent {
     source,
     editorSource: markdown && body ? prepared.slice(body.from, body.to) : prepared,
     renderType,
-    kind: markdown ? "markdown" : "code",
+    kind: markdown ? TabContentKind.Markdown : TabContentKind.Code,
     body,
   };
 
@@ -46,17 +55,21 @@ export function writeTabContent(content: TabContent, edited: string, renderType:
   if (edited === content.editorSource && renderType === content.renderType) {
     return content.source;
   }
-  const body = content.kind === "code" ? findCodeBlockBody(edited) : null;
+  const body = content.kind === TabContentKind.Code ? findCodeBlockBody(edited) : null;
   const text = body ? edited.slice(body.from, body.to) : edited;
   if (isMarkdownType(renderType)) {
     // 已有 Markdown 围栏且类型未改时保留原有格式；代码切换到 Markdown 时释放外层围栏。
-    if (content.kind === "markdown" && content.body && renderType === content.renderType) {
+    if (
+      content.kind === TabContentKind.Markdown &&
+      content.body &&
+      renderType === content.renderType
+    ) {
       const prepared = prepareCodeBlockSource(content.source);
       return prepared.slice(0, content.body.from) + text + prepared.slice(content.body.to);
     }
     return text;
   }
-  if (content.kind === "code" && body) {
+  if (content.kind === TabContentKind.Code && body) {
     if (renderType === content.renderType) {
       return edited;
     }

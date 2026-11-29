@@ -14,7 +14,11 @@ import { keymap, ViewPlugin } from "@codemirror/view";
 import { Prec } from "@codemirror/state";
 import type { EditorView, KeyBinding, ViewUpdate } from "@codemirror/view";
 import type { Extension, TransactionSpec } from "@codemirror/state";
-import { CompletionError, normalizeCompletionLanguage } from "../../core/completion";
+import {
+  CompletionError,
+  CompletionTrigger,
+  normalizeCompletionLanguage,
+} from "../../core/completion";
 import type { CompletionContext, CompletionEngine } from "../../core/completion";
 import { findCodeBlockBody } from "./fences";
 import { findFencedCodeRanges } from "./fencedCodeRanges";
@@ -138,7 +142,7 @@ export function codeCompletionExtensions(
       text: text.slice(range.from, range.to),
       offset: context.pos - range.from,
       language: range.language,
-      trigger: context.explicit ? "explicit" : "automatic",
+      trigger: context.explicit ? CompletionTrigger.Explicit : CompletionTrigger.Automatic,
       signal: abort.signal,
     };
     try {
@@ -226,6 +230,7 @@ export function codeCompletionExtensions(
   return [session, autocompletion(config), Prec.high(markdownKeys)];
 }
 
+/** 判断点击是否来自本编辑器的补全弹层，供自动保存排除弹层交互。 */
 export function isCodeCompletionInteraction(view: EditorView, target: EventTarget | null): boolean {
   const token = view.contentDOM.getAttribute("data-code-tab-completion");
   const element = target as Element | null;

@@ -24,6 +24,7 @@ interface AppWithPlugins extends App {
   };
 }
 
+/** 已解析的画板文件及其场景读取入口；刷新时重新获取元素。 */
 export interface ExcalidrawSceneSource {
   file: TFile;
   getElements(): Promise<ExcalidrawFrame[]>;
@@ -58,11 +59,12 @@ export function resolveExcalidrawSceneSource(
     return null;
   }
 
-  return {
+  const source: ExcalidrawSceneSource = {
     file,
     getElements: async () => {
       const scene = await sceneOwner.getSceneFromFile!.call(sceneOwner, file);
       return scene.elements;
     },
   };
+  return source;
 }

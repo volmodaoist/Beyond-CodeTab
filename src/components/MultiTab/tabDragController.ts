@@ -1,6 +1,7 @@
 import type { Component } from "obsidian";
 import type { TabView } from "./tabView";
 
+/** 落点相对目标标签的位置；由标签组换算为最终索引。 */
 export interface TabMoveTarget {
   view: TabView;
   after: boolean;
@@ -13,6 +14,7 @@ interface TabDragControllerOptions {
   onMove: (view: TabView, target: TabMoveTarget) => Promise<boolean>;
 }
 
+/** 为标签绑定拖动事件，并清除尚未提交的落点提示。 */
 export interface TabDragController {
   attach(component: Component, view: TabView): void;
   clear(): void;

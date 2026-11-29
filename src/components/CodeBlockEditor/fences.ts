@@ -4,6 +4,7 @@ import type { Extension, Range, Text, TransactionSpec } from "@codemirror/state"
 import { Decoration, EditorView, keymap } from "@codemirror/view";
 import type { DecorationSet, KeyBinding } from "@codemirror/view";
 
+/** 编辑副本中允许输入的 UTF-16 半开区间，不含两端围栏。 */
 export interface CodeBlockBody {
   from: number;
   to: number;

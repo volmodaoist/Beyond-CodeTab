@@ -8,7 +8,7 @@
 
 ```bash
 npm ci
-npm run lint                # 代码规则与格式检查（提交时也自动运行）
+npm run lint:check          # 只读检查代码规则与格式，CI 和提交钩子可用
 npm test                    # 解析、回写、围栏、高亮、OpenAPI 操作和补全 Core 测试
 npm run test:obsidian        # 先构建，再运行八组真实 Obsidian 界面测试
 ```

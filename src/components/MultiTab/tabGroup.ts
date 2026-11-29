@@ -1,5 +1,6 @@
-import type { TabFenceKind } from "../../core/tabs/layout";
-import { visibleTabCount } from "../../core/tabs/layout";
+import { TabFocusTarget } from "../../openapi/types";
+import { TabOperationType } from "../../core/tabs/model";
+import { TabFenceKind, visibleTabCount } from "../../core/tabs/layout";
 import { Component, Notice, setIcon } from "obsidian";
 import type { MarkdownPostProcessorContext, MarkdownRenderChild } from "obsidian";
 import type CodeTabPlugin from "../../main";
@@ -39,6 +40,7 @@ function getGroupInfo(context: MarkdownPostProcessorContext, element: HTMLElemen
   return group;
 }
 
+/** 外部宿主接管块体的读写；无保存回调时只读。 */
 export interface TabGroupHost {
   id: string;
   readOnly: boolean;
@@ -46,10 +48,12 @@ export interface TabGroupHost {
   onEditingChange?: (editing: boolean) => void;
 }
 
+/** 标签组句柄；ready 在首批预览完成后兑现。 */
 export interface TabGroupController extends CodeTabHandle {
   readonly ready: Promise<void>;
 }
 
+/** 将块体挂载到容器并返回控制器；原生笔记与外部宿主共用界面，分别提交保存。 */
 export function renderTabGroup(
   plugin: CodeTabPlugin,
   component: MarkdownRenderChild,
@@ -57,10 +61,10 @@ export function renderTabGroup(
   context: MarkdownPostProcessorContext,
   initialSource: string,
   host?: TabGroupHost,
-  kind: TabFenceKind = "tab",
+  kind: TabFenceKind = TabFenceKind.Tabs,
 ): TabGroupController {
   // source 不含最外层 ```tab fence，只包含各标签的声明和正文。
-  const columns = kind === "tab2";
+  const columns = kind === TabFenceKind.Columns;
   let sourcePath = context.sourcePath;
   let readOnly = !!host?.readOnly || (!!host && !host.onChange);
   let disposed = false;
@@ -422,7 +426,7 @@ export function renderTabGroup(
             content: nextContent,
           };
           const operation: CodeTabOperation = {
-            type: "replace-tab",
+            type: TabOperationType.Replace,
             index,
             tab,
           };
@@ -474,6 +478,26 @@ export function renderTabGroup(
     editorSession = editor;
   };
 
+  function titleOperation(index: number, title: string | null): CodeTabOperation {
+    if (title === null) {
+      const operation: CodeTabOperation = {
+        type: TabOperationType.Remove,
+        index,
+      };
+      return operation;
+    }
+    const tab: TabData = {
+      ...session.tabs[index],
+      title,
+    };
+    const operation: CodeTabOperation = {
+      type: TabOperationType.Replace,
+      index,
+      tab,
+    };
+    return operation;
+  }
+
   /** title 为 null 表示删除；其余情况只替换标题，正文保持原样。 */
   const changeTab = async (index: number, title: string | null): Promise<boolean> => {
     if (disposed || readOnly || changingTabs || index < 0 || index >= session.tabs.length) {
@@ -486,23 +510,7 @@ export function renderTabGroup(
       if (saveCurrentEditor && !(await saveCurrentEditor())) {
         return false;
       }
-      let operation: CodeTabOperation;
-      if (title === null) {
-        operation = {
-          type: "remove-tab",
-          index,
-        };
-      } else {
-        const tab: TabData = {
-          ...session.tabs[index],
-          title,
-        };
-        operation = {
-          type: "replace-tab",
-          index,
-          tab,
-        };
-      }
+      const operation = titleOperation(index, title);
       const change = session.prepare([operation]);
       const nextIndex = change.activeIndex;
       // 先记住选择，以便宿主因文件变化重建组件后仍选中同一个剩余标签。
@@ -577,7 +585,7 @@ export function renderTabGroup(
     addButton.disabled = true;
     const previousIndex = session.activeIndex;
     const operation: CodeTabOperation = {
-      type: "move-tab",
+      type: TabOperationType.Move,
       fromIndex,
       toIndex: nextIndex,
     };
@@ -758,7 +766,7 @@ export function renderTabGroup(
       const index = session.tabs.length;
       // 只在原 source 后追加，保留原标签的格式；仍使用带旧内容检查的安全回写。
       const operation: CodeTabOperation = {
-        type: "insert-tab",
+        type: TabOperationType.Insert,
         index,
         tab,
       };
@@ -1076,20 +1084,20 @@ export function renderTabGroup(
       }
       activate(index);
     },
-    focus: (target = "tab") => {
+    focus: (target = TabFocusTarget.Tab) => {
       assertAlive();
-      if (target === "editor") {
+      if (target === TabFocusTarget.Editor) {
         if (!editorSession) {
           throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "没有活动编辑器");
         }
         editorSession.focus();
-      } else if (target === "content") {
+      } else if (target === TabFocusTarget.Content) {
         const panel = views[session.activeIndex]?.panel;
         if (panel) {
           panel.tabIndex = -1;
           panel.focus();
         }
-      } else if (target === "tab") {
+      } else if (target === TabFocusTarget.Tab) {
         views[session.activeIndex]?.button.focus();
       } else {
         throw new CodeTabError(CodeTabErrorCode.InvalidOptions, "无效的焦点目标");

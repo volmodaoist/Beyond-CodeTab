@@ -1,6 +1,7 @@
 import { setIcon } from "obsidian";
 import type { Component } from "obsidian";
 
+/** 工具栏的容器和动作；未提供回调的可选工具不创建按钮。 */
 export interface TabToolbarOptions {
   owner: Component;
   header: HTMLElement;
@@ -9,6 +10,7 @@ export interface TabToolbarOptions {
   onEditSource?: () => Promise<void>;
 }
 
+/** 挂载后的工具栏及按钮引用，供标签组随只读和空组状态更新。 */
 export interface TabToolbar {
   element: HTMLDivElement;
   copy: HTMLButtonElement;

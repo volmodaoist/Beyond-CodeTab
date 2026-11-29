@@ -1,29 +1,36 @@
 import { visibleTabCount } from "../core/tabs/layout";
-import type { TabFenceKind } from "../core/tabs/layout";
+import { TabFenceKind } from "../core/tabs/layout";
 import type { App, TFile } from "obsidian";
 import { createTabFence, findTabBlock, scanTabBlocks } from "./tabBlocks";
 import { parseTabs, serializeTabs } from "../core/tabs/syntax";
 import type { TabData } from "../core/tabs/model";
 
+/** 引用操作产生的组和标签 ID、接受的块体以及可复制的 Markdown 链接。 */
 export interface TabReference {
+  /** 外层标签组的原生块 ID，不含 ^。 */
   blockId: string;
+  /** 标题行中完整的标签 ID；生成跳转 URL 时才去掉重复的组前缀。 */
   tabId: string;
+  /** 已包含标签 ID 的块体，用于刷新会话；不含围栏外的组锚点行。 */
   source: string;
   link: string;
 }
 
+/** 引用目标的零基标签索引、块起始行和组锚点行。 */
 export interface ReferencedTab {
   line: number;
   index: number;
   anchorLine: number;
 }
 
+/** 已在 Vault 中解析的目标文件及组内位置。 */
 export interface ReferencedTabLocation extends ReferencedTab {
   file: TFile;
 }
 
 const allocatedGroupIds = new WeakMap<App, Set<string>>();
 
+/** 把组 ID 和标签 ID 编成当前 Vault 的跳转 URL，省略重复的组前缀。 */
 export function referenceUrl(blockId: string, tabId: string): string {
   const query = new URLSearchParams();
   query.set("block", blockId);
@@ -84,7 +91,7 @@ export async function createTabReference(
   line: number,
   source: string,
   index: number,
-  kind: TabFenceKind = "tab",
+  kind: TabFenceKind = TabFenceKind.Tabs,
 ): Promise<TabReference> {
   const file = app.vault.getFileByPath(sourcePath);
   if (!file || file.extension !== "md") {

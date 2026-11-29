@@ -26,6 +26,7 @@ interface FrameDeckElements {
   counter: HTMLSpanElement;
 }
 
+/** 将画板预览挂到指定面板，以源笔记路径解析相对链接。 */
 export interface ExcalidrawFrameDeckOptions {
   app: App;
   panel: HTMLElement;
@@ -35,6 +36,7 @@ export interface ExcalidrawFrameDeckOptions {
   activeFrames: Map<string, string>;
 }
 
+/** 一次画板预览的生命周期：按 Frame ID 恢复选页，卸载时释放页面与动画。 */
 export class ExcalidrawFrameDeck extends Component {
   private readonly options: ExcalidrawFrameDeckOptions;
   private readonly embed: ExcalidrawEmbed;
@@ -170,7 +172,7 @@ export class ExcalidrawFrameDeck extends Component {
       event.stopPropagation();
       void this.move(1);
     });
-    return {
+    const elements: FrameDeckElements = {
       root,
       viewport,
       controls,
@@ -178,6 +180,7 @@ export class ExcalidrawFrameDeck extends Component {
       nextButton,
       counter,
     };
+    return elements;
   }
 
   private async renderPage(source: string, initialClass?: string): Promise<RenderedPage> {
@@ -201,10 +204,11 @@ export class ExcalidrawFrameDeck extends Component {
         this.options.sourcePath,
         component,
       );
-      return {
+      const page: RenderedPage = {
         element,
         component,
       };
+      return page;
     } catch (error) {
       this.removeChild(component);
       element.remove();

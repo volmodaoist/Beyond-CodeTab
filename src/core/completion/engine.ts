@@ -1,3 +1,4 @@
+import { CompletionRegistrationKind, CompletionTrigger } from "./types";
 import { CompletionError, CompletionErrorCode } from "./errors";
 import { normalizeCompletionLanguage } from "./languages";
 import { DEFAULT_WORDS, CPP_MEMBERS } from "./profiles";
@@ -182,9 +183,10 @@ export function parseCompletionConfiguration(value: unknown): CompletionConfigur
   return Object.freeze(config);
 }
 
+/** 创建带内置词表的独立引擎；注册项和释放权限属于创建者。 */
 export function createCompletionEngine(): CompletionEngine {
   const entries = new Map<string, CompletionRule>();
-  const kinds = new Map<string, "words" | "rule">();
+  const kinds = new Map<string, CompletionRegistrationKind>();
   const listeners = new Set<() => void>();
   let revision = 0;
   let disposed = false;
@@ -206,7 +208,7 @@ export function createCompletionEngine(): CompletionEngine {
   };
   const register = (
     rule: CompletionRule,
-    kind: "words" | "rule",
+    kind: CompletionRegistrationKind,
     replace = false,
   ): (() => void) => {
     alive();
@@ -239,10 +241,10 @@ export function createCompletionEngine(): CompletionEngine {
   const engine: CompletionEngine = {
     errorCodes: Object.freeze(CompletionErrorCode),
     languages: Object.freeze(Object.keys(DEFAULT_WORDS)),
-    registerWords: (list) => register(asRule(list), "words"),
-    replaceWords: (list) => register(asRule(list), "words", true),
-    registerRule: (rule) => register(rule, "rule"),
-    replaceRule: (rule) => register(rule, "rule", true),
+    registerWords: (list) => register(asRule(list), CompletionRegistrationKind.Words),
+    replaceWords: (list) => register(asRule(list), CompletionRegistrationKind.Words, true),
+    registerRule: (rule) => register(rule, CompletionRegistrationKind.Rule),
+    replaceRule: (rule) => register(rule, CompletionRegistrationKind.Rule, true),
     unregister: (id) => {
       alive();
       if (id.startsWith("config:")) {
@@ -261,7 +263,7 @@ export function createCompletionEngine(): CompletionEngine {
         const registration: CompletionRegistration = {
           id: entry.id,
           languages: entry.languages,
-          kind: kinds.get(entry.id) ?? "rule",
+          kind: kinds.get(entry.id) ?? CompletionRegistrationKind.Rule,
         };
         return Object.freeze(registration);
       });
@@ -300,7 +302,10 @@ export function createCompletionEngine(): CompletionEngine {
       }
       for (const entry of next) {
         entries.set(entry.id, entry);
-        kinds.set(entry.id, entry.match ? "rule" : "words");
+        kinds.set(
+          entry.id,
+          entry.match ? CompletionRegistrationKind.Rule : CompletionRegistrationKind.Words,
+        );
       }
       notify();
     },
@@ -317,7 +322,8 @@ export function createCompletionEngine(): CompletionEngine {
         !Number.isInteger(input.offset) ||
         input.offset < 0 ||
         input.offset > input.text.length ||
-        !["automatic", "explicit"].includes(input.trigger)
+        (input.trigger !== CompletionTrigger.Automatic &&
+          input.trigger !== CompletionTrigger.Explicit)
       ) {
         throw new CompletionError(CompletionErrorCode.InvalidContext, "无效的补全正文或光标位置");
       }
@@ -367,7 +373,7 @@ export function createCompletionEngine(): CompletionEngine {
             if (entry.complete) {
               return await entry.complete(context);
             }
-            if (!word && context.trigger !== "explicit") {
+            if (!word && context.trigger !== CompletionTrigger.Explicit) {
               return [];
             }
             return (entry.words ?? []).flatMap((value) => {

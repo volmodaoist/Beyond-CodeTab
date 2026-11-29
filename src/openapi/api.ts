@@ -4,6 +4,7 @@ import { copyTab } from "../core/tabs/operations";
 import type { CodeTabApi, CodeTabHandle, CodeTabRenderOptions, SharedCompletion } from "./types";
 import type { CompletionEngine } from "../core/completion";
 
+/** 组合宿主挂载函数与共享补全能力，返回向其他插件公开的只读门面。 */
 export function createCodeTabApi(
   render: (options: CodeTabRenderOptions) => Promise<CodeTabHandle>,
   completion: CompletionEngine,

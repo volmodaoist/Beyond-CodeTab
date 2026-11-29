@@ -60,7 +60,9 @@ const options = {
                 line.includes('"obsidian"') ? line : "",
               ),
             );
-          const enums = sources.slice(3).map((text) => text.slice(0, text.indexOf("export class")));
+          const enums = sources
+            .slice(3)
+            .map((text) => text.slice(0, text.indexOf("\n}", text.indexOf("export enum")) + 2));
           await writeFile(
             new URL("dist/code-tab-api.d.ts", import.meta.url),
             [...types, ...enums].join("\n"),

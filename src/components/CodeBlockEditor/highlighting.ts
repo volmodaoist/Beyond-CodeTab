@@ -8,6 +8,7 @@ import { findCodeBlockBody } from "./fences";
 import { findFencedCodeRanges } from "./fencedCodeRanges";
 import type { CodeRange } from "./fencedCodeRanges";
 
+/** 可装入编辑器的着色扩展；language 为 null 时按各个围栏分别着色。 */
 export interface CodeHighlighting {
   language: string | null;
   extension: Extension;

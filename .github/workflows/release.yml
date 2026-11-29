@@ -26,6 +26,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Check first-party code style
+        run: npm run lint:check
+
       # main.js is a build artefact and stays out of the repo, so the release
       # is the only place it exists. Type-check first: shipping a build that
       # does not compile would be worse than shipping none.

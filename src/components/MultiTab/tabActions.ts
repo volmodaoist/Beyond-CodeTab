@@ -1,6 +1,7 @@
 import { Component, Menu, Modal, Notice } from "obsidian";
 import type { App } from "obsidian";
 
+/** 标题按钮的交互入口；改名和删除由调用方提交，返回是否接受修改。 */
 export interface TabActionsOptions {
   app: App;
   component: Component;

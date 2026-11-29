@@ -9,6 +9,7 @@ export enum CompletionErrorCode {
   Disposed = "DISPOSED",
 }
 
+/** 补全请求或注册失败；用 code 区分取消、过期和无效输入。 */
 export class CompletionError extends Error {
   constructor(
     public readonly code: CompletionErrorCode,

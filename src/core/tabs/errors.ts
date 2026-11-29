@@ -11,6 +11,7 @@ export enum CodeTabErrorCode {
   RenderFailed = "RENDER_FAILED",
 }
 
+/** 挂载或操作标签组失败；code 区分未接受的提交与提交后的预览错误。 */
 export class CodeTabError extends Error {
   constructor(
     public readonly code: CodeTabErrorCode,

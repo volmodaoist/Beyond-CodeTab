@@ -1,8 +1,10 @@
+/** 单个画板嵌入的路径和原始别名或尺寸后缀。 */
 export interface ExcalidrawEmbed {
   linkPath: string;
   suffix: string;
 }
 
+/** 排序和筛选所需的场景字段；已删除元素不会成为页面。 */
 export interface ExcalidrawFrame {
   id: string;
   type: string;
@@ -17,10 +19,11 @@ export interface ExcalidrawFrame {
   };
 }
 
-const naturalNameCollator = new Intl.Collator(undefined, {
+const nameOptions: Intl.CollatorOptions = {
   numeric: true,
   sensitivity: "base",
-});
+};
+const naturalNameCollator = new Intl.Collator(undefined, nameOptions);
 
 /** Frame Deck 只接管正文中唯一、且没有指定子区域的 Obsidian 嵌入。 */
 export function parseSingleExcalidrawEmbed(source: string): ExcalidrawEmbed | null {
@@ -37,10 +40,11 @@ export function parseSingleExcalidrawEmbed(source: string): ExcalidrawEmbed | nu
   }
 
   const suffix = separator < 0 ? "" : inner.slice(separator);
-  return {
+  const embed: ExcalidrawEmbed = {
     linkPath,
     suffix,
   };
+  return embed;
 }
 
 function slideshowOrder(frame: ExcalidrawFrame): number | null {
@@ -93,6 +97,7 @@ export function sortExcalidrawFrames(elements: readonly ExcalidrawFrame[]): Exca
     });
 }
 
+/** 为指定 Frame 构造嵌入链接，保留原链接的别名或尺寸。 */
 export function buildExcalidrawFrameEmbed(embed: ExcalidrawEmbed, frameId: string): string {
   return "![[" + embed.linkPath + "#^frame=" + frameId + embed.suffix + "]]";
 }

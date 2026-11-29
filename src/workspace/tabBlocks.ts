@@ -1,18 +1,22 @@
 import { normalizeNewlines, scanFences } from "../core/markdown/fences";
+import { TabFenceKind } from "../core/tabs/layout";
 
-import type { TabFenceKind } from "../core/tabs/layout";
-
+/** 笔记中标签块的原文 UTF-16 区间、零基行号及写回所需的围栏信息。 */
 export interface TabBlock {
   kind: TabFenceKind;
   referenceId?: string;
+  /** 若结束围栏下一行是 ^块锚点，这是锚点行末的排他偏移。删除整组才用它，普通编辑只替换到 end。 */
   referenceEnd?: number;
   start: number;
   end: number;
   line: number;
+  /** 结束围栏的下一行（零基）；即使该行没有原生锚点也会计算。 */
   anchorLine: number;
+  /** 去掉外层围栏、换行统一为 LF 的块体，用于比较；切片原文件时必须用 start 和 end。 */
   source: string;
   marker: string;
   indent: string;
+  /** 开始围栏行实际使用的换行符，用于重建该块，不代表整篇笔记采用同一种换行。 */
   newline: string;
 }
 
@@ -20,7 +24,7 @@ export interface TabBlock {
 export function* scanTabBlocks(text: string): Generator<TabBlock> {
   for (const fence of scanFences(text)) {
     const kind = fence.info.trimEnd();
-    if (kind !== "tab" && kind !== "tab2") {
+    if (kind !== TabFenceKind.Tabs && kind !== TabFenceKind.Columns) {
       continue;
     }
     const reference = text.slice(fence.end).match(/^\r?\n\^([a-zA-Z0-9-]+)[ \t]*(?=\r?\n|$)/);
@@ -44,11 +48,12 @@ export function* scanTabBlocks(text: string): Generator<TabBlock> {
   }
 }
 
+/** 查找类型和块体均匹配、最接近预期行号的块；找不到时返回 null。 */
 export function findTabBlock(
   text: string,
   expectedSource: string,
   expectedLine: number,
-  kind: TabFenceKind = "tab",
+  kind: TabFenceKind = TabFenceKind.Tabs,
 ): TabBlock | null {
   // 行号只用于同内容块之间的选择，不能单凭旧行号覆盖已经变化的正文。
   const expected = normalizeNewlines(expectedSource);
@@ -65,12 +70,13 @@ export function findTabBlock(
   return nearest;
 }
 
+/** 用原缩进、标记和换行包装块体，外层围栏比内部同类围栏更长。 */
 export function createTabFence(
   source: string,
   marker: string,
   indent: string,
   newline = "\n",
-  kind: TabFenceKind = "tab",
+  kind: TabFenceKind = TabFenceKind.Tabs,
 ): string {
   let longest = 2;
   // 外层 fence 必须长于内部同类 fence，否则嵌套代码块会提前关闭 tab 容器。
