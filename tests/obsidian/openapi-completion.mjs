@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { launchTestVault } from "./host.mjs";
 
 const initial =
-  "# API 回归\n\n````tab\ntab: 普通标签\n```python\nprint(1)\n```\n\ntab: 文档\n正文\n````\n";
+  "# API 回归\n\n````tab\ntab: 普通标签\n```python\nprint(1)\n```\n\ntab: 文档\n正文\n````\n\n````tab2\ntab: Python\n```python\nprint(sorted(values))\n```\n\ntab: 说明\n**排序**保留原值。\n````\n";
 const host = await launchTestVault(initial);
 const { page, directory, vault } = host;
 const reports = [];
@@ -895,6 +895,45 @@ try {
   });
 
   await check("设置配置校验、持久化和重新加载", async () => {
+    const columns = page.locator(".code-tab--columns").filter({
+      visible: true,
+    });
+    await columns.waitFor();
+    await page.evaluate(() => {
+      document.getElementById("code-tab-api-fixtures").style.display = "none";
+    });
+    const setDark = (dark) =>
+      page.evaluate((dark) => {
+        document.body.classList.toggle("theme-dark", dark);
+        document.body.classList.toggle("theme-light", !dark);
+      }, dark);
+    const single = page
+      .locator(".code-tab:not(.code-tab--columns)")
+      .filter({
+        visible: true,
+      })
+      .first();
+    const colors = (layout) =>
+      layout.evaluate((group) => [
+        getComputedStyle(group.querySelector(".code-tab__panels")).backgroundColor,
+        getComputedStyle(group.querySelector("pre")).backgroundColor,
+      ]);
+    for (const [dark, background] of [
+      [false, "rgb(250, 247, 240)"],
+      [true, "rgb(41, 38, 34)"],
+    ]) {
+      await setDark(dark);
+      for (const layout of [single, columns]) {
+        assert.deepEqual(await colors(layout), [background, "rgba(0, 0, 0, 0)"]);
+      }
+      await single.screenshot({
+        path: join(directory, dark ? "tab-dark.png" : "tab-light.png"),
+      });
+      await columns.screenshot({
+        path: join(directory, dark ? "paper-dark.png" : "paper-light.png"),
+      });
+    }
+    await setDark(false);
     const willPopout = await page.evaluate(() => !!app.setting.shouldUsePopout?.());
     const popup = willPopout ? page.context().waitForEvent("page") : Promise.resolve(page);
     await page.evaluate(() => {
@@ -918,6 +957,29 @@ try {
     await page.evaluate(() => app.setting.openTabById("obsidian-code-tab"));
     const input = settingsPage.getByTestId("code-tab-completion-config");
     const save = settingsPage.getByTestId("code-tab-completion-config-save");
+    const selectTheme = async (mode, preset) => {
+      const dropdown = settingsPage.getByTestId(`code-tab-theme-${mode}`);
+      await dropdown.selectOption(preset);
+      await columns.locator(`xpath=self::*[@data-${mode}-tab-theme="${preset}"]`).waitFor();
+    };
+    const assertMode = async (dark, background) => {
+      await setDark(dark);
+      for (const layout of [single, columns]) {
+        assert.deepEqual(await colors(layout), [background, "rgba(0, 0, 0, 0)"]);
+      }
+    };
+    await selectTheme("dark", "sage");
+    await assertMode(false, "rgb(250, 247, 240)");
+    await assertMode(true, "rgb(34, 42, 36)");
+    await selectTheme("light", "mist");
+    await assertMode(true, "rgb(34, 42, 36)");
+    await assertMode(false, "rgb(241, 246, 250)");
+    await selectTheme("dark", "native");
+    await setDark(true);
+    for (const layout of [single, columns]) {
+      assert.notEqual((await colors(layout))[1], "rgba(0, 0, 0, 0)");
+    }
+    await assertMode(false, "rgb(241, 246, 250)");
     const configuration = {
       wordLists: [
         {
@@ -971,6 +1033,8 @@ try {
         },
       ],
     };
+    assert.equal(stored.darkTabTheme, "native");
+    assert.equal(stored.lightTabTheme, "mist");
     assert.deepEqual(stored.completion, normalized);
     const revision = await page.evaluate(() => window.codeTabApi.completion.getRevision());
     await input.fill('{"rules":[{"id":"invalid","languages":["shell"],"words":[],"match":"["}]}');
@@ -991,6 +1055,10 @@ try {
         }
       }
       await app.plugins.enablePlugin("obsidian-code-tab");
+      const themes = app.plugins.plugins["obsidian-code-tab"].tabThemes;
+      if (themes.dark !== "native" || themes.light !== "mist") {
+        throw new Error("主题未恢复");
+      }
       const request = {};
       document.dispatchEvent(
         new CustomEvent("obsidian-code-tab-api", {

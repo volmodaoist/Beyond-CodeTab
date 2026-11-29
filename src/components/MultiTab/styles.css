@@ -2,8 +2,9 @@
   --code-tab-accent: var(--interactive-accent);
   /* 预览与编辑共享这些尺寸，避免切换时圆角、文字位置和留白发生变化。 */
   --code-tab-radius: 4px;
-  --code-tab-panel-padding: 1.15rem 1.25rem;
-  --code-tab-code-padding: 1.15rem 1.35rem;
+  /* 底部给编辑态语言框留出一行，预览与编辑不因控件出现而跳动。 */
+  --code-tab-panel-padding: 0.625rem 1.25rem calc(1rem + 2px);
+  --code-tab-code-padding: 0.5rem 1.35rem;
   margin-block: 1.25em;
   overflow: hidden;
   border: 1px solid var(--background-modifier-border);
@@ -181,7 +182,7 @@
   position: relative;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 5rem;
+  min-height: 3rem;
   padding: var(--code-tab-panel-padding);
   color: var(--text-normal);
   cursor: text;
@@ -260,7 +261,7 @@
   }
 
   .code-tab {
-    --code-tab-panel-padding: 0.85rem;
+    --code-tab-panel-padding: 0.625rem 0.85rem calc(1rem + 2px);
   }
 }
 
@@ -364,5 +365,47 @@
   overflow: hidden;
 }
 .code-tab--columns > .code-tab__panels > .code-tab__panel + .code-tab__panel {
-  border-inline-start: 1px solid var(--background-modifier-border);
+  border-inline-start: 1px solid var(--code-tab-rule, var(--background-modifier-border));
+}
+
+/* 表头、语法颜色和焦点色沿用宿主。两列共用一张底纸，列高不同也不会露出灰色卡片。 */
+.theme-light .code-tab[data-light-tab-theme="paper"] {
+  --code-tab-paper: #faf7f0;
+  --code-tab-rule: #ded6c6;
+}
+.theme-dark .code-tab[data-dark-tab-theme="paper"] {
+  --code-tab-paper: #292622;
+  --code-tab-rule: #494237;
+}
+.theme-light .code-tab[data-light-tab-theme="mist"] {
+  --code-tab-paper: #f1f6fa;
+  --code-tab-rule: #d3dfe8;
+}
+.theme-dark .code-tab[data-dark-tab-theme="mist"] {
+  --code-tab-paper: #202831;
+  --code-tab-rule: #3a4856;
+}
+.theme-light .code-tab[data-light-tab-theme="sage"] {
+  --code-tab-paper: #f2f6ef;
+  --code-tab-rule: #d4dfce;
+}
+.theme-dark .code-tab[data-dark-tab-theme="sage"] {
+  --code-tab-paper: #222a24;
+  --code-tab-rule: #3d4a40;
+}
+.theme-light
+  .code-tab[data-light-tab-theme]:not([data-light-tab-theme="native"])
+  > .code-tab__panels,
+.theme-dark .code-tab[data-dark-tab-theme]:not([data-dark-tab-theme="native"]) > .code-tab__panels {
+  background: var(--code-tab-paper);
+}
+.theme-light
+  .code-tab[data-light-tab-theme]:not([data-light-tab-theme="native"])
+  > .code-tab__panels
+  > .code-tab__panel,
+.theme-dark
+  .code-tab[data-dark-tab-theme]:not([data-dark-tab-theme="native"])
+  > .code-tab__panels
+  > .code-tab__panel {
+  --code-background: transparent;
 }

@@ -52,7 +52,13 @@ async function settleLayout() {
 }
 
 async function enterEditor() {
-  await previewCode.click();
+  // 窄窗中宿主的复制按钮浮在代码右侧；点击首行文字而非整个代码区域的中心。
+  await previewCode.click({
+    position: {
+      x: 2,
+      y: 8,
+    },
+  });
   await group.locator(".code-tab__native-editor .cm-content").waitFor();
   await settleLayout();
   await group.locator(".code-tab__native-editor .cm-content").focus();
@@ -247,6 +253,16 @@ try {
         });
         await settleLayout();
         const before = await snapshot();
+        const rem = await page.evaluate(() =>
+          parseFloat(getComputedStyle(document.documentElement).fontSize),
+        );
+        const top = before.text.y - before.panel.y;
+        const bottom = before.panel.y + before.panel.height - before.text.y - before.text.height;
+        assert.ok(top < 1.6 * rem, "正文顶部不应叠加两层大留白");
+        // 窄窗中首行可能折行，此时最后一个字符不在测得的首个文字矩形内。
+        if (width === 1000) {
+          assert.ok(bottom < 2 * rem, "底部只保留容纳语言框的必要空间");
+        }
         await page.screenshot({
           path: join(directory, label + "-preview.png"),
         });

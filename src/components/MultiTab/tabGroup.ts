@@ -104,6 +104,7 @@ export function renderTabGroup(
   element.empty();
   element.addClass("code-tab");
   element.classList.toggle("code-tab--columns", columns);
+  component.register(plugin.attachTabTheme(element));
   // 测试标识描述组件用途；同页多个标签组由父容器限定范围，不占用全局 DOM id。
   element.setAttribute("data-testid", "code-tab-group");
 

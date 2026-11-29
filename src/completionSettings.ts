@@ -2,6 +2,7 @@ import { Notice, PluginSettingTab, Setting } from "obsidian";
 import type { App } from "obsidian";
 import { parseCompletionConfiguration } from "./core/completion";
 import type { CompletionConfiguration, CompletionEngine } from "./core/completion";
+import { tabThemes, readTabTheme } from "./tabTheme";
 import type CodeTabPlugin from "./main";
 
 export function emptyCompletionConfiguration(): CompletionConfiguration {
@@ -23,6 +24,25 @@ export class CompletionSettingsTab extends PluginSettingTab {
 
   display(): void {
     this.containerEl.empty();
+    for (const mode of ["light", "dark"] as const) {
+      const appearance = new Setting(this.containerEl);
+      appearance.setName(mode === "light" ? "日间标签配色" : "夜间标签配色");
+      appearance.addDropdown((dropdown) => {
+        dropdown.addOptions(tabThemes).setValue(this.plugin.tabThemes[mode]);
+        dropdown.selectEl.setAttribute("data-testid", `code-tab-theme-${mode}`);
+        dropdown.onChange(async (value) => {
+          dropdown.setDisabled(true);
+          try {
+            await this.plugin.saveTabTheme(mode, readTabTheme(value));
+          } catch (error) {
+            dropdown.setValue(this.plugin.tabThemes[mode]);
+            new Notice(error instanceof Error ? error.message : "标签配色保存失败");
+          } finally {
+            dropdown.setDisabled(false);
+          }
+        });
+      });
+    }
     let draft = JSON.stringify(this.plugin.completionConfiguration, null, 2);
     let saving = false;
     const input = new Setting(this.containerEl);

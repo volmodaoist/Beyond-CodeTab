@@ -6,6 +6,8 @@ import type { CodeTabApi } from "./openapi";
 import { createCompletionEngine, parseCompletionConfiguration } from "./core/completion";
 import type { CompletionConfiguration, CompletionEngine } from "./core/completion";
 import { CompletionSettingsTab, emptyCompletionConfiguration } from "./completionSettings";
+import { readTabThemeSettings } from "./tabTheme";
+import type { TabTheme, TabThemeSettings, ThemeMode } from "./tabTheme";
 import { fencePairingExtension } from "./components/CodeBlockEditor";
 import { registerTabReferenceNavigation } from "./workspace/tabReferenceNavigation";
 import type { TabGroupController } from "./components/MultiTab";
@@ -35,6 +37,12 @@ export default class CodeTabPlugin extends Plugin {
   api?: CodeTabApi;
   completion?: CompletionEngine;
   completionConfiguration = emptyCompletionConfiguration();
+  tabThemes: TabThemeSettings = {
+    light: "paper",
+    dark: "paper",
+  };
+  private readonly themedGroups = new Set<HTMLElement>();
+  private settingsWrite = Promise.resolve();
   private storedSettings: Record<string, unknown> = {};
   // key 为“文件路径 + tab 块起始行”，value 为当前选中的标签序号。
   // 状态仅存在于内存中，避免为了 UI 状态污染用户的 Markdown。
@@ -55,6 +63,7 @@ export default class CodeTabPlugin extends Plugin {
     if (stored && typeof stored === "object" && !Array.isArray(stored)) {
       this.storedSettings = stored as Record<string, unknown>;
     }
+    this.tabThemes = readTabThemeSettings(this.storedSettings);
     try {
       this.completionConfiguration = parseCompletionConfiguration(
         this.storedSettings.completion ?? emptyCompletionConfiguration(),
@@ -94,14 +103,49 @@ export default class CodeTabPlugin extends Plugin {
     this.referenceTargets.clear();
   }
 
+  attachTabTheme(element: HTMLElement): () => void {
+    element.dataset.lightTabTheme = this.tabThemes.light;
+    element.dataset.darkTabTheme = this.tabThemes.dark;
+    this.themedGroups.add(element);
+    return () => {
+      this.themedGroups.delete(element);
+      delete element.dataset.lightTabTheme;
+      delete element.dataset.darkTabTheme;
+    };
+  }
+
+  async saveTabTheme(mode: ThemeMode, theme: TabTheme): Promise<void> {
+    const key = mode === "light" ? "lightTabTheme" : "darkTabTheme";
+    const patch: Record<string, unknown> = {
+      [key]: theme,
+    };
+    await this.saveSettingsPatch(patch);
+    this.tabThemes[mode] = theme;
+    for (const group of this.themedGroups) {
+      group.dataset[key] = theme;
+    }
+  }
+
+  // 两个设置控件可独立保存。按顺序合并到最新配置，避免主题和词表相互覆盖。
+  private saveSettingsPatch(patch: Record<string, unknown>): Promise<void> {
+    const write = this.settingsWrite.then(async () => {
+      const settings: Record<string, unknown> = {
+        ...this.storedSettings,
+        ...patch,
+      };
+      await this.saveData(settings);
+      this.storedSettings = settings;
+    });
+    this.settingsWrite = write.catch(() => {});
+    return write;
+  }
+
   async saveCompletionConfiguration(configuration: CompletionConfiguration): Promise<void> {
     const normalized = parseCompletionConfiguration(configuration);
-    const settings: Record<string, unknown> = {
-      ...this.storedSettings,
+    const patch: Record<string, unknown> = {
       completion: normalized,
     };
-    await this.saveData(settings);
-    this.storedSettings = settings;
+    await this.saveSettingsPatch(patch);
     this.completionConfiguration = normalized;
     this.completion?.configure(normalized);
   }
